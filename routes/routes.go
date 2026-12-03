@@ -1,7 +1,16 @@
 package routes
 
-import "github.com/gofiber/fiber/v3"
+import (
+	"expense-tracker/services/auth"
 
-func Register(app *fiber.App) {
+	"github.com/gofiber/fiber/v3"
+)
+
+func Register(app *fiber.App, authHandler *auth.Handler) {
 	registerHealthRoutes(app)
+
+	api := app.Group("/api/v1")
+	authRoutes := api.Group("/auth")
+
+	authRoutes.Post("/register", authHandler.Register)
 }

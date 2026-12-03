@@ -4,7 +4,9 @@ import (
 	"context"
 	"expense-tracker/config"
 	"expense-tracker/database"
+	appvalidator "expense-tracker/pkg/validator"
 	"expense-tracker/routes"
+	"expense-tracker/services/auth"
 	"fmt"
 	"log/slog"
 	"os"
@@ -26,17 +28,20 @@ func run() error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
-	// Connect database and set timeout 10 seconds
+	validate := appvalidator.New()
+
+	if err := auth.RegisterValidations(validate); err != nil {
+		return fmt.Errorf("register auth validations: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	db, err := database.Connect(ctx, cfg)
-
 	if err != nil {
 		return fmt.Errorf("connect database: %w", err)
 	}
 
-	// Close database connection when the application exit
 	sqlDB, err := db.DB()
 	if err != nil {
 		return fmt.Errorf("get database connection: %w", err)
@@ -47,12 +52,16 @@ func run() error {
 		AppName: "Expense Tracker API",
 	})
 
-	routes.Register(app)
+	authRepo := auth.NewRepository(db)
+	authService := auth.NewService(authRepo)
+	authHandler := auth.NewHandler(authService, validate)
 
-	// Start server
+	routes.Register(app, authHandler)
+
 	addr := ":" + cfg.AppPort
 
 	slog.Info("Starting server", "address", addr)
+
 	if err := app.Listen(addr); err != nil {
 		return fmt.Errorf("start server: %w", err)
 	}

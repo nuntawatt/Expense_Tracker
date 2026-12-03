@@ -1,8 +1,10 @@
 package models
 
-import "github.com/go-playground/validator/v10"
+import (
+	valid "github.com/go-playground/validator/v10"
+)
 
-var validate = validator.New()
+var validate = valid.New()
 
 func Validate(data any) error {
 	return validate.Struct(data)
