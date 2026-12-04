@@ -15,7 +15,10 @@ import (
 	"gorm.io/gorm"
 )
 
-var ErrEmailAlreadyExists = errors.New("email already exists")
+var (
+	ErrEmailAlreadyExists = errors.New("email already exists")
+	ErrInvalidCredentials = errors.New("invalid email or password")
+)
 
 const (
 	defaultProfileURL = "https://i.pinimg.com/1200x/81/8b/7e/818b7e92210d0afdbbb2f1f84247e1c4.jpg"
@@ -30,7 +33,7 @@ func NewService(db *gorm.DB) *Service {
 	return &Service{db: db}
 }
 
-func (s *Service) Register(
+func (s *Service) Signup(
 	ctx context.Context,
 	req SignupRequest,
 ) (*SignupResponse, error) {
@@ -86,6 +89,56 @@ func (s *Service) Register(
 	}
 
 	return &SignupResponse{
+		User: SignupUserResponse{
+			ID:         user.ID.String(),
+			Name:       user.Name,
+			Email:      user.Email,
+			ProfileURL: user.ProfileURL,
+		},
+		Token: token,
+	}, nil
+}
+
+func (s *Service) Signin(
+	ctx context.Context,
+	req SigninRequest,
+) (*SigninResponse, error) {
+
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		return nil, errors.New("JWT_SECRET is not configured")
+	}
+
+	email := strings.ToLower(strings.TrimSpace(req.Email))
+
+	var user models.User
+
+	err := s.db.WithContext(ctx).
+		Where("email = ?", email).
+		First(&user).Error
+
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrInvalidCredentials
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("find user by email: %w", err)
+	}
+
+	// verify password
+	if err := bcrypt.CompareHashAndPassword(
+		[]byte(user.PasswordHash),
+		[]byte(req.Password),
+	); err != nil {
+		return nil, ErrInvalidCredentials
+	}
+
+	token, err := generateToken(user.ID.String(), jwtSecret)
+	if err != nil {
+		return nil, err
+	}
+
+	return &SigninResponse{
 		User: SignupUserResponse{
 			ID:         user.ID.String(),
 			Name:       user.Name,

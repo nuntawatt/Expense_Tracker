@@ -55,7 +55,7 @@ func run() error {
 	authService := auth.NewService(db)
 	authHandler := auth.NewHandler(authService, validate)
 
-	routes.Signup(app, authHandler)
+	routes.Authen(app, authHandler)
 
 	addr := ":" + cfg.AppPort
 

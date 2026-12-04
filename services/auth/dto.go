@@ -8,14 +8,23 @@ type SignupRequest struct {
 }
 
 type SignupUserResponse struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	Email      string `json:"email"`
+	ID         string  `json:"id"`
+	Name       string  `json:"name"`
+	Email      string  `json:"email"`
 	ProfileURL *string `json:"profile_url"`
 }
 
 type SignupResponse struct {
 	User  SignupUserResponse `json:"user"`
-	Token string               `json:"token"`
+	Token string             `json:"token"`
 }
 
+type SigninRequest struct {
+	Email    string `json:"email" validate:"required,email,max=255"`
+	Password string `json:"password" validate:"required"`
+}
+
+type SigninResponse struct {
+	User  SignupUserResponse `json:"user"`
+	Token string             `json:"token"`
+}
