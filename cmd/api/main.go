@@ -52,8 +52,7 @@ func run() error {
 		AppName: "Expense Tracker API",
 	})
 
-	authRepo := auth.NewRepository(db)
-	authService := auth.NewService(authRepo)
+	authService := auth.NewService(db)
 	authHandler := auth.NewHandler(authService, validate)
 
 	routes.Register(app, authHandler)
