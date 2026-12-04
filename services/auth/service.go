@@ -32,8 +32,8 @@ func NewService(db *gorm.DB) *Service {
 
 func (s *Service) Register(
 	ctx context.Context,
-	req RegisterRequest,
-) (*RegisterResponse, error) {
+	req SignupRequest,
+) (*SignupResponse, error) {
 
 	jwtSecret := os.Getenv("JWT_SECRET")
 	if jwtSecret == "" {
@@ -85,8 +85,8 @@ func (s *Service) Register(
 		return nil, err
 	}
 
-	return &RegisterResponse{
-		User: RegisterUserResponse{
+	return &SignupResponse{
+		User: SignupUserResponse{
 			ID:         user.ID.String(),
 			Name:       user.Name,
 			Email:      user.Email,

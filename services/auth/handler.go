@@ -24,7 +24,7 @@ func NewHandler(
 }
 
 func (h *Handler) Register(c fiber.Ctx) error {
-	var req RegisterRequest
+	var req SignupRequest
 
 	if err := c.Bind().Body(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
