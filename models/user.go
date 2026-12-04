@@ -3,7 +3,7 @@ package models
 type User struct {
 	Base
 
-	Name         string  `gorm:"type:varchar(20);not null" json:"name"`
+	Name         string  `gorm:"type:varchar(100);not null" json:"name"`
 	Email        string  `gorm:"type:varchar(255);not null" json:"email"`
 	PasswordHash string  `gorm:"type:varchar(255);not null" json:"-"`
 	ProfileURL   *string `gorm:"type:text" json:"profile_url"`
