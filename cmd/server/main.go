@@ -7,6 +7,7 @@ import (
 	appvalidator "expense-tracker/pkg/validator"
 	"expense-tracker/routes"
 	"expense-tracker/services/auth"
+	"expense-tracker/services/user"
 	"fmt"
 	"log/slog"
 	"os"
@@ -34,6 +35,7 @@ func run() error {
 		return fmt.Errorf("register auth validations: %w", err)
 	}
 
+	// สร้าง Context เวลา 10 วินาที เอาไว้จำกัดเวลาการทำงานของ db
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
@@ -48,14 +50,22 @@ func run() error {
 	}
 	defer sqlDB.Close()
 
+	// Initialize fiber app
 	app := fiber.New(fiber.Config{
 		AppName: "Expense Tracker API",
 	})
 
+	// Initialize auth service and handler
 	authService := auth.NewService(db, cfg.JWTSecret)
 	authHandler := auth.NewHandler(authService, validate)
 
+	userService := user.NewService(db)
+	userHandler := user.NewHandler(userService, validate)
+
+
+	// API routes
 	routes.Auth(app, authHandler)
+	routes.User(app, userHandler, cfg.JWTSecret)
 
 	addr := ":" + cfg.AppPort
 
