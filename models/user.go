@@ -7,6 +7,7 @@ type User struct {
 	Email        string  `gorm:"type:varchar(255);not null" json:"email"`
 	PasswordHash string  `gorm:"type:varchar(255);not null" json:"-"`
 	ProfileURL   *string `gorm:"type:text" json:"profile_url"`
+	Role         Role    `gorm:"type:varchar(20);not null;default:user" json:"role"`
 
 	Categories   []Category    `gorm:"foreignKey:UserID" json:"-"`
 	Transactions []Transaction `gorm:"foreignKey:UserID" json:"-"`
