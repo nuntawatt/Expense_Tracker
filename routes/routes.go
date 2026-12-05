@@ -6,7 +6,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
-func Authen(app *fiber.App, authHandler *auth.Handler) {
+func Auth(app *fiber.App, authHandler *auth.Handler) {
 	registerHealthRoutes(app)
 
 	api := app.Group("/api/v1")
@@ -14,5 +14,3 @@ func Authen(app *fiber.App, authHandler *auth.Handler) {
 	api.Post("/signup", authHandler.Signup)
 	api.Post("/signin", authHandler.Signin)
 }
-
-

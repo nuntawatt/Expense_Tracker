@@ -1,5 +1,7 @@
 package auth
 
+import "expense-tracker/models"
+
 type SignupRequest struct {
 	Username        string `json:"username" validate:"required,min=3,max=20,alphanum"`
 	Email           string `json:"email" validate:"required,email,max=255"`
@@ -8,10 +10,11 @@ type SignupRequest struct {
 }
 
 type SignupUserResponse struct {
-	ID         string  `json:"id"`
-	Name       string  `json:"name"`
-	Email      string  `json:"email"`
-	ProfileURL *string `json:"profile_url"`
+	ID         string      `json:"id"`
+	Name       string      `json:"name"`
+	Email      string      `json:"email"`
+	ProfileURL *string     `json:"profile_url"`
+	Role       models.Role `json:"role"`
 }
 
 type SignupResponse struct {

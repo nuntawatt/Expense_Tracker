@@ -14,12 +14,12 @@ func New() *Validator {
 	}
 }
 
-// Register Custom Validation
+// Register custom validation
 func (v *Validator) RegisterValidation(tag string, fn valid.Func) error {
 	return v.validate.RegisterValidation(tag, fn)
 }
 
-// Validate data Struct
+// Validate struct data
 func (v *Validator) Struct(data any) error {
 	return v.validate.Struct(data)
 }

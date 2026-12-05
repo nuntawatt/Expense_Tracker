@@ -30,7 +30,7 @@ func run() error {
 
 	validate := appvalidator.New()
 
-	if err := auth.RegisterValidations(validate); err != nil {
+	if err := appvalidator.RegisterAuth(validate); err != nil {
 		return fmt.Errorf("register auth validations: %w", err)
 	}
 
@@ -52,10 +52,10 @@ func run() error {
 		AppName: "Expense Tracker API",
 	})
 
-	authService := auth.NewService(db)
+	authService := auth.NewService(db, cfg.JWTSecret)
 	authHandler := auth.NewHandler(authService, validate)
 
-	routes.Authen(app, authHandler)
+	routes.Auth(app, authHandler)
 
 	addr := ":" + cfg.AppPort
 

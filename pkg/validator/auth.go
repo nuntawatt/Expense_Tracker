@@ -1,4 +1,4 @@
-package auth
+package validator
 
 import (
 	"regexp"
@@ -9,17 +9,13 @@ import (
 
 var usernameRegex = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
-// กำหนด Object ที่จะนำมาใช้ต้องมี Method ชื่อ RegisterValidation และรับ Parameter ตามทที่กำหนด
-type ValidationRegister interface {
-	RegisterValidation(tag string, fn valid.Func) error
-}
-
-// Register Custom Validation
-func RegisterValidations(validate ValidationRegister) error {
-	if err := validate.RegisterValidation("username", validateUsername); err != nil {
+// Register customer validate
+func RegisterAuth(v *Validator) error {
+	if err := v.RegisterValidation("username", validateUsername); err != nil {
 		return err
 	}
-	if err := validate.RegisterValidation("password", validatePassword); err != nil {
+
+	if err := v.RegisterValidation("password", validatePassword); err != nil {
 		return err
 	}
 
