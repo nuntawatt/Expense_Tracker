@@ -40,7 +40,7 @@ func (h *Handler) Signup(c fiber.Ctx) error {
 		})
 	}
 
-	// ถ้า database ใช้เวลานานเกิน 5 วินาที gorm จะรับ timeout ผ่าน context
+	// สร้าง Context เวลา 5 วินาที เอาไว้จำกัดเวลาการทำงานของ db
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -78,7 +78,6 @@ func (h *Handler) Signin(c fiber.Ctx) error {
 		})
 	}
 
-	// ถ้า database ใช้เวลานานเกิน 5 วินาที gorm จะรับ timeout ผ่าน context
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 

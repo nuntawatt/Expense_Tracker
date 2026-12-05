@@ -1,4 +1,3 @@
-
 package auth
 
 import (
@@ -9,6 +8,7 @@ import (
 
     "expense-tracker/models"
     appjwt "expense-tracker/pkg/jwt"
+	"github.com/jackc/pgx/v5/pgconn"
 
     "golang.org/x/crypto/bcrypt"
     "gorm.io/gorm"
@@ -51,6 +51,7 @@ func (s *Service) Signup(
         return nil, ErrAlreadyExists
     }
 
+	// ถ้าไม่ใช่ Error ที่ไม่พบข้อมูล อาจจะเกิด db error ขึ้น
     if !errors.Is(err, gorm.ErrRecordNotFound) {
         return nil, fmt.Errorf("find user by email: %w", err)
     }
@@ -74,6 +75,9 @@ func (s *Service) Signup(
     }
 
     if err := s.db.WithContext(ctx).Create(user).Error; err != nil {
+		if isDuplicateEmail(err) {
+			return nil, ErrAlreadyExists
+		}
         return nil, fmt.Errorf("create user: %w", err)
     }
 
@@ -137,4 +141,16 @@ func (s *Service) Signin(
         },
         Token: token,
     }, nil
+}
+
+// check if  the error is a duplicate email
+func isDuplicateEmail(err error) bool {
+    var pgErr *pgconn.PgError
+
+    if errors.As(err, &pgErr) {
+        return pgErr.Code == "23505" &&
+            pgErr.ConstraintName == "uq_users_email_active"
+    }
+
+    return false
 }
