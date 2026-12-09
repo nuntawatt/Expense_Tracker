@@ -2,7 +2,6 @@ from pathlib import Path
 from paddleocr import PaddleOCR
 from PIL import Image
 import json
-import sys
 import time
 
 # ==========================================

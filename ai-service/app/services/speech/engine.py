@@ -18,7 +18,7 @@ class SpeechEngine:
 
     def __init__(
         self,
-        model_size: str = "small",
+        model_size: str = "large-v3-turbo",
         device: str = "cpu",
         compute_type: str = "int8",
     ) -> None:

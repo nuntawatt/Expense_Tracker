@@ -1,12 +1,10 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 
 class SlipParseResponse(BaseModel):
-    model_config = ConfigDict(json_encoders={Decimal: str})
-    
     provider: str | None = None
     bank: str | None = None
     transaction_type: str | None = None

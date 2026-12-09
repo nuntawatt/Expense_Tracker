@@ -5,7 +5,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True, slots=True)
 class Settings:
     app_name: str = "Expense Tracker AI Service"
-    speech_model_size: str = "small"
+    speech_model_size: str = "large-v3-turbo"
     speech_device: str = "cpu"
     speech_compute_type: str = "int8"
 
