@@ -1,4 +1,6 @@
-# Binaries for programs and plugins
+# Go
+
+# Binaries
 *.exe
 *.exe~
 *.dll
@@ -8,24 +10,41 @@
 /dist/
 /tmp/
 
-# Test binary, built with `go test -c`
+# Test & Coverage
 *.test
-
-# Output of the go coverage tool
 *.out
 coverage.html
 
-# Go workspace file
+# Go workspace
 go.work
 go.work.sum
+
+
+# Python
+
+# Virtual Environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing & Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
 
 # Environment & Secrets
 .env
 .env.*
 !.env.example
 
-# Air (Live reload tool สำหรับ Go)
-tmp/
 
 # IDE & Editors
 .vscode/
@@ -33,6 +52,11 @@ tmp/
 *.swp
 *.swo
 
+
 # OS files
 .DS_Store
 Thumbs.db
+
+# Logs & Temporary files
+*.log
+tmp/

@@ -1,0 +1,19 @@
+# PaddlePaddle CPU
+paddlepaddle==3.2.0
+
+# OCR
+paddleocr
+
+# Python build tools
+setuptools
+
+# Testing
+pytest
+
+# API
+fastapi
+uvicorn[standard]
+python-multipart
+
+# Speech-to-text
+faster-whisper>=1.1,<2
