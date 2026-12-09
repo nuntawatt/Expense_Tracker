@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"expense-tracker/pkg/httpx"
+	http "expense-tracker/pkg/http"
 	appvalidator "expense-tracker/pkg/validator"
 
 	"github.com/gofiber/fiber/v3"
@@ -29,7 +29,7 @@ func NewHandler(
 func (h *Handler) Signup(c fiber.Ctx) error {
 	var req SignupRequest
 
-	if ok, err := httpx.BindAndValidate(c, h.validate, &req); !ok {
+	if ok, err := http.BindAndValidate(c, h.validate, &req); !ok {
 		return err
 	}
 
@@ -59,7 +59,7 @@ func (h *Handler) Signup(c fiber.Ctx) error {
 func (h *Handler) Signin(c fiber.Ctx) error {
 	var req SigninRequest
 
-	if ok, err := httpx.BindAndValidate(c, h.validate, &req); !ok {
+	if ok, err := http.BindAndValidate(c, h.validate, &req); !ok {
 		return err
 	}
 

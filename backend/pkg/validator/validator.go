@@ -14,8 +14,6 @@ type Validator struct {
 func New() *Validator {
 	v := valid.New()
 
-	// Report field names using their json tag (e.g. "confirm_password")
-	// instead of the Go struct field name (e.g. "ConfirmPassword").
 	v.RegisterTagNameFunc(func(f reflect.StructField) string {
 		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
 		if name == "-" {

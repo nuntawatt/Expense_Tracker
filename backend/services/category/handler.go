@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"expense-tracker/pkg/httpx"
+	http "expense-tracker/pkg/http"
 	appvalidator "expense-tracker/pkg/validator"
 
 	"github.com/gofiber/fiber/v3"
@@ -69,7 +69,7 @@ func (h *Handler) CreateCategory(c fiber.Ctx) error {
 
 	var req CreateCategoryRequest
 
-	if ok, err := httpx.BindAndValidate(c, h.validate, &req); !ok {
+	if ok, err := http.BindAndValidate(c, h.validate, &req); !ok {
 		return err
 	}
 
@@ -106,7 +106,7 @@ func (h *Handler) UpdateCategory(c fiber.Ctx) error {
 
 	var req UpdateCategoryRequest
 
-	if ok, err := httpx.BindAndValidate(c, h.validate, &req); !ok {
+	if ok, err := http.BindAndValidate(c, h.validate, &req); !ok {
 		return err
 	}
 

@@ -17,7 +17,8 @@ type Config struct {
 	DBPassword string
 	DBName     string
 
-	JWTSecret string
+	JWTSecret    string
+	AIServiceURL string
 }
 
 func Load() (*Config, error) {
@@ -26,13 +27,14 @@ func Load() (*Config, error) {
 	}
 
 	cfg := &Config{
-		AppPort:    os.Getenv("APP_PORT"),
-		DBHost:     os.Getenv("DB_HOST"),
-		DBPort:     os.Getenv("DB_PORT"),
-		DBUser:     os.Getenv("DB_USER"),
-		DBPassword: os.Getenv("DB_PASSWORD"),
-		DBName:     os.Getenv("DB_NAME"),
-		JWTSecret:  os.Getenv("JWT_SECRET"),
+		AppPort:      os.Getenv("APP_PORT"),
+		DBHost:       os.Getenv("DB_HOST"),
+		DBPort:       os.Getenv("DB_PORT"),
+		DBUser:       os.Getenv("DB_USER"),
+		DBPassword:   os.Getenv("DB_PASSWORD"),
+		DBName:       os.Getenv("DB_NAME"),
+		JWTSecret:    os.Getenv("JWT_SECRET"),
+		AIServiceURL: os.Getenv("AI_SERVICE_URL"),
 	}
 	if err := cfg.Validate(); err != nil {
 		return nil, err
@@ -51,6 +53,7 @@ func (c *Config) Validate() error {
 		{"DB_USER", c.DBUser},
 		{"DB_NAME", c.DBName},
 		{"JWT_SECRET", c.JWTSecret},
+		{"AI_SERVICE_URL", c.AIServiceURL},
 	}
 
 	for _, field := range required {
