@@ -12,6 +12,8 @@ import (
 	"gorm.io/gorm"
 )
 
+const whereID = "id = ?"
+
 var (
 	ErrUserNotFound = errors.New("user not found")
 	ErrForbidden    = errors.New("forbidden")
@@ -38,7 +40,7 @@ func (s *Service) GetProfile(
 
 	// Find user by ID
 	err = s.db.WithContext(ctx).
-		First(&user, "id = ?", id).Error
+		First(&user, whereID, id).Error
 
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -69,7 +71,7 @@ func (s *Service) UpdateProfile(
 	// Update profile
 	result := s.db.WithContext(ctx).
 		Model(&models.User{}).
-		Where("id = ?", id).
+		Where(whereID, id).
 		Updates(map[string]any{
 			"name":        req.Name,
 			"profile_url": req.ProfileURL,
@@ -88,8 +90,7 @@ func (s *Service) UpdateProfile(
 
 func (s *Service) DeleteUser(
 	ctx context.Context,
-	requesterID string,
-	targetID string,
+	requesterID, targetID string,
 ) error {
 	adminID, err := uuid.Parse(requesterID)
 	if err != nil {
@@ -105,7 +106,7 @@ func (s *Service) DeleteUser(
 
 	// Check admin role
 	err = s.db.WithContext(ctx).
-		First(&admin, "id = ?", adminID).Error
+		First(&admin, whereID, adminID).Error
 
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -121,7 +122,7 @@ func (s *Service) DeleteUser(
 
 	// Delete user
 	result := s.db.WithContext(ctx).
-		Delete(&models.User{}, "id = ?", userID)
+		Delete(&models.User{}, whereID, userID)
 
 	if result.Error != nil {
 		return fmt.Errorf("delete user: %w", result.Error)

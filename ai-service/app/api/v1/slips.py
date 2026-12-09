@@ -1,6 +1,7 @@
-import tempfile
 from pathlib import Path
+from typing import Annotated
 
+import anyio
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from starlette.concurrency import run_in_threadpool
 
@@ -17,10 +18,19 @@ ALLOWED_CONTENT_TYPES = {
 }
 
 
-@router.post("/parse", response_model=SlipParseResponse)
+@router.post(
+    "/parse",
+    responses={
+        400: {"description": "Uploaded file is empty or could not be processed."},
+        413: {"description": "File size exceeds 10 MB."},
+        415: {"description": "Unsupported image format."},
+        500: {"description": "Failed to process the uploaded image."},
+        503: {"description": "OCR service is not initialized."},
+    },
+)
 async def parse_slip(
     request: Request,
-    file: UploadFile = File(...),
+    file: Annotated[UploadFile, File()],
 ) -> SlipParseResponse:
     try:
         suffix = Path(file.filename or "").suffix.lower()
@@ -44,9 +54,9 @@ async def parse_slip(
                 detail="OCR service is not initialized.",
             )
 
-        with tempfile.NamedTemporaryFile(suffix=suffix) as temp_file:
-            temp_file.write(content)
-            temp_file.flush()
+        async with anyio.NamedTemporaryFile(suffix=suffix) as temp_file:
+            await temp_file.write(content)
+            await temp_file.flush()
             result = await run_in_threadpool(service.parse_slip, temp_file.name)
 
         return SlipParseResponse(

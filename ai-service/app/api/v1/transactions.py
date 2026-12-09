@@ -9,7 +9,12 @@ from app.schemas.transaction import (
 router = APIRouter(prefix="/transactions", tags=["Transactions"])
 
 
-@router.post("/extract", response_model=TransactionExtractionResponse)
+@router.post(
+    "/extract",
+    responses={
+        503: {"description": "Transaction extraction service is not initialized."},
+    },
+)
 async def extract_transaction(
     payload: TransactionExtractionRequest,
     request: Request,

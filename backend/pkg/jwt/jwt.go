@@ -20,7 +20,7 @@ type Claims struct {
 	golangjwt.RegisteredClaims
 }
 
-func GenerateToken(userID string, secret string) (string, error) {
+func GenerateToken(userID, secret string) (string, error) {
 	if strings.TrimSpace(secret) == "" {
 		return "", errors.New("JWT secret is empty")
 	}
@@ -48,7 +48,7 @@ func GenerateToken(userID string, secret string) (string, error) {
 	return tokenString, nil
 }
 
-func ValidateToken(tokenString string, secret string) (*Claims, error) {
+func ValidateToken(tokenString, secret string) (*Claims, error) {
 	if strings.TrimSpace(secret) == "" {
 		return nil, errors.New("JWT secret is empty")
 	}

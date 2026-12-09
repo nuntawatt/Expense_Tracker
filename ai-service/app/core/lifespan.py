@@ -25,8 +25,9 @@ async def lifespan(app: FastAPI):
         )
     )
 
-    yield
-
-    app.state.ocr_service = None
-    app.state.speech_service = None
-    app.state.extraction_service = None
+    try:
+        yield
+    finally:
+        app.state.ocr_service = None
+        app.state.speech_service = None
+        app.state.extraction_service = None

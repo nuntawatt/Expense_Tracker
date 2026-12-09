@@ -7,6 +7,8 @@ from app.core.config import settings
 from app.core.lifespan import lifespan
 
 
+API_V1_PREFIX = "/api/v1"
+
 app = FastAPI(
     title=settings.app_name,
     description="OCR and speech services for expense tracking.",
@@ -14,9 +16,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.include_router(slips_router, prefix="/api/v1")
-app.include_router(speech_router, prefix="/api/v1")
-app.include_router(transactions_router, prefix="/api/v1")
+app.include_router(slips_router, prefix=API_V1_PREFIX)
+app.include_router(speech_router, prefix=API_V1_PREFIX)
+app.include_router(transactions_router, prefix=API_V1_PREFIX)
 
 
 @app.get("/health")

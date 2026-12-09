@@ -11,6 +11,11 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
+const (
+	msgInternalServerError = "internal server error"
+	msgUserNotFound        = "user not found"
+)
+
 type Handler struct {
 	service  *Service
 	validate *appvalidator.Validator
@@ -41,12 +46,12 @@ func (h *Handler) GetProfile(c fiber.Ctx) error {
 	if err != nil {
 		if errors.Is(err, ErrUserNotFound) {
 			return c.Status(404).JSON(fiber.Map{
-				"error": "user not found",
+				"error": msgUserNotFound,
 			})
 		}
 
 		return c.Status(500).JSON(fiber.Map{
-			"error": "internal server error",
+			"error": msgInternalServerError,
 		})
 	}
 
@@ -84,12 +89,12 @@ func (h *Handler) UpdateProfile(c fiber.Ctx) error {
 	if err != nil {
 		if errors.Is(err, ErrUserNotFound) {
 			return c.Status(404).JSON(fiber.Map{
-				"error": "user not found",
+				"error": msgUserNotFound,
 			})
 		}
 
 		return c.Status(500).JSON(fiber.Map{
-			"error": "internal server error",
+			"error": msgInternalServerError,
 		})
 	}
 
@@ -122,12 +127,12 @@ func (h *Handler) DeleteUser(c fiber.Ctx) error {
 
 		if errors.Is(err, ErrUserNotFound) {
 			return c.Status(404).JSON(fiber.Map{
-				"error": "user not found",
+				"error": msgUserNotFound,
 			})
 		}
 
 		return c.Status(500).JSON(fiber.Map{
-			"error": "internal server error",
+			"error": msgInternalServerError,
 		})
 	}
 

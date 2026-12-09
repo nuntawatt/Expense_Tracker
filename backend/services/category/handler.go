@@ -10,6 +10,8 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
+const msgInternalServerError = "internal server error"
+
 type Handler struct {
 	service  *Service
 	validate *appvalidator.Validator
@@ -46,7 +48,7 @@ func (h *Handler) GetCategories(c fiber.Ctx) error {
 	result, err := h.service.GetCategories(ctx, userID)
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{
-			"error": "internal server error",
+			"error": msgInternalServerError,
 		})
 	}
 
@@ -90,7 +92,7 @@ func (h *Handler) CreateCategory(c fiber.Ctx) error {
 		}
 
 		return c.Status(500).JSON(fiber.Map{
-			"error": "internal server error",
+			"error": msgInternalServerError,
 		})
 	}
 
@@ -141,7 +143,7 @@ func (h *Handler) UpdateCategory(c fiber.Ctx) error {
 		}
 
 		return c.Status(500).JSON(fiber.Map{
-			"error": "internal server error",
+			"error": msgInternalServerError,
 		})
 	}
 
@@ -183,7 +185,7 @@ func (h *Handler) DeleteCategory(c fiber.Ctx) error {
 
 		default:
 			return c.Status(500).JSON(fiber.Map{
-				"error": "internal server error",
+				"error": msgInternalServerError,
 			})
 		}
 	}

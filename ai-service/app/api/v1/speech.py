@@ -1,6 +1,7 @@
-import tempfile
 from pathlib import Path
+from typing import Annotated
 
+import anyio
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from starlette.concurrency import run_in_threadpool
 
@@ -15,10 +16,19 @@ ALLOWED_AUDIO_EXTENSIONS = {
 }
 
 
-@router.post("/transcribe", response_model=SpeechTranscriptionResponse)
+@router.post(
+    "/transcribe",
+    responses={
+        400: {"description": "Uploaded audio is empty or could not be processed."},
+        413: {"description": "Audio file exceeds 25 MB."},
+        415: {"description": "Unsupported audio format."},
+        500: {"description": "Failed to transcribe the uploaded audio."},
+        503: {"description": "Speech service is not initialized."},
+    },
+)
 async def transcribe_audio(
     request: Request,
-    file: UploadFile = File(...),
+    file: Annotated[UploadFile, File()],
 ) -> SpeechTranscriptionResponse:
     try:
         suffix = Path(file.filename or "").suffix.lower()
@@ -41,9 +51,9 @@ async def transcribe_audio(
                 detail="Speech service is not initialized.",
             )
 
-        with tempfile.NamedTemporaryFile(suffix=suffix) as temp_file:
-            temp_file.write(content)
-            temp_file.flush()
+        async with anyio.NamedTemporaryFile(suffix=suffix) as temp_file:
+            await temp_file.write(content)
+            await temp_file.flush()
             result = await run_in_threadpool(
                 service.transcribe, temp_file.name
             )

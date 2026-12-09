@@ -17,3 +17,6 @@ python-multipart
 
 # Speech-to-text
 faster-whisper>=1.1,<2
+
+# Async file I/O (anyio.NamedTemporaryFile)
+anyio>=4.11
