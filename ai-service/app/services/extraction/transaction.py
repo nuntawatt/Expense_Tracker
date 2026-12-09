@@ -35,10 +35,15 @@ class TransactionExtractor:
     @staticmethod
     def _extract_amount(text: str) -> Decimal | None:
         match = AMOUNT_PATTERN.search(text)
+
         if not match:
             return None
+
+        integer = match.group(1).replace(",", "")
+        decimal = match.group(2) or "00"
+
         return Decimal(
-            f"{match.group(1).replace(',', '')}.{match.group(2)}"
+            f"{integer}.{decimal.ljust(2, '0')}"
         )
 
     def _extract_type(self, text: str) -> str | None:

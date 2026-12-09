@@ -1,7 +1,6 @@
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
-
 
 THAI_MONTHS = {
     "ม.ค.": 1, "มกราคม": 1,
@@ -19,8 +18,10 @@ THAI_MONTHS = {
 }
 
 AMOUNT_PATTERN = re.compile(
-    r"(?<!\d)(?:฿|฿\s*|\$\s*)?"
-    r"(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?!\d)"
+    r"(?<![\d.])(?:฿\s*|\$\s*)?"
+    r"(\d{1,3}(?:,\d{3})+|\d+)"
+    r"(?:\.(\d{1,2}))?"
+    r"(?![\d.])"
 )
 
 DATETIME_PATTERN = re.compile(
@@ -57,8 +58,26 @@ def extract_amounts(text: str) -> list[Decimal]:
     return values
 
 
-def normalize_thai_datetime(value: str) -> datetime | None:
+def normalize_thai_datetime(
+    value: str, 
+    reference: datetime | None = None
+) -> datetime | None:
     """Parses Thai Buddhist-calendar dates and common OCR separators."""
+    
+    reference = reference or datetime.now()
+    
+    relative_dates = {
+        "เมื่อวานซืน": 2,
+        "เมื่อวาน": 1,
+        "วันนี้": 0,
+    }
+    
+    for keyword, days in relative_dates.items():
+        if keyword in value:
+            target_date = reference.date() - timedelta(days=days)
+            return datetime.combine(target_date, datetime.min.time())
+        
+        
     match = DATETIME_PATTERN.search(value)
     if not match:
         return None
