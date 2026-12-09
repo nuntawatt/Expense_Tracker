@@ -4,10 +4,13 @@ import (
 	"context"
 	"expense-tracker/config"
 	"expense-tracker/database"
+	"expense-tracker/pkg/ai"
 	appvalidator "expense-tracker/pkg/validator"
 	"expense-tracker/routes"
 	"expense-tracker/services/auth"
 	"expense-tracker/services/category"
+	"expense-tracker/services/slip"
+	"expense-tracker/services/transaction"
 	"expense-tracker/services/user"
 	"fmt"
 	"log/slog"
@@ -66,10 +69,22 @@ func run() error {
 	categoryService := category.NewService(db)
 	categoryHandler := category.NewHandler(categoryService, validate)
 
+	// use ai service
+	aiClient := ai.NewClient(cfg.AIServiceURL)
+
+	transactionService := transaction.NewService(aiClient)
+	transactionHandler := transaction.NewHandler(transactionService, validate)
+
+	slipProvider := slip.NewAIProvider(aiClient)
+	slipService := slip.NewService(slipProvider)
+	slipHandler := slip.NewHandler(slipService)
+
 	// API routes
 	routes.Auth(app, authHandler)
 	routes.User(app, userHandler, cfg.JWTSecret)
 	routes.Category(app, categoryHandler, cfg.JWTSecret)
+	routes.Transaction(app, transactionHandler, cfg.JWTSecret)
+	routes.Slip(app, slipHandler, cfg.JWTSecret)
 
 	addr := ":" + cfg.AppPort
 

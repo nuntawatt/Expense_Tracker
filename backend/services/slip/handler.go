@@ -1,2 +1,140 @@
 package slip
 
+import (
+	"bytes"
+	"context"
+	"io"
+	"log/slog"
+	"mime"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/gofiber/fiber/v3"
+)
+
+const maxFileSize = 10 * 1024 * 1024
+
+var allowedTypes = map[string]map[string]bool{
+	"image/jpeg": {
+		".jpg":  true,
+		".jpeg": true,
+	},
+	"image/png": {
+		".png": true,
+	},
+	"image/webp": {
+		".webp": true,
+	},
+}
+
+type Handler struct {
+	service *Service
+}
+
+func NewHandler(service *Service) *Handler {
+	return &Handler{
+		service: service,
+	}
+}
+
+func (h *Handler) ParseSlip(c fiber.Ctx) error {
+	// validate JWT User
+	userID, ok := c.Locals("userID").(string)
+	if !ok || userID == "" {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "unauthorized",
+		})
+	}
+
+	// multipart/form-data
+	fileHeader, err := c.FormFile("file")
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "file is required",
+		})
+	}
+
+	// 3. ตรวจสอบขนาดไฟล์
+	if fileHeader.Size > maxFileSize {
+		return c.Status(fiber.StatusRequestEntityTooLarge).JSON(fiber.Map{
+			"error": "file size exceeds 10 MB",
+		})
+	}
+
+	// validate file and Content-Type
+	filename := filepath.Base(fileHeader.Filename)
+	extension := strings.ToLower(filepath.Ext(filename))
+	contentType := strings.ToLower(
+		strings.TrimSpace(fileHeader.Header.Get("Content-Type")),
+	)
+
+	if allowedTypes[contentType] == nil ||
+		!allowedTypes[contentType][extension] {
+		return c.Status(fiber.StatusUnsupportedMediaType).JSON(fiber.Map{
+			"error": "unsupported image format",
+		})
+	}
+
+	// Open the file and limit data read
+	src, err := fileHeader.Open()
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "unable to read uploaded file",
+		})
+	}
+	defer src.Close()
+
+	content, err := io.ReadAll(io.LimitReader(src, maxFileSize+1))
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "unable to read uploaded file",
+		})
+	}
+
+	if len(content) == 0 {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "uploaded file is empty",
+		})
+	}
+
+	// แปลงค่าเป็น int
+	if int64(len(content)) > maxFileSize {
+		return c.Status(fiber.StatusRequestEntityTooLarge).JSON(fiber.Map{
+			"error": "file size exceeds 10 MB",
+		})
+	}
+
+	// call OCR
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		35*time.Second,
+	)
+	defer cancel()
+
+	result, err := h.service.ParseSlip(
+		ctx,
+		filename,
+		contentType,
+		bytes.NewReader(content),
+	)
+	if err != nil {
+		slog.Error("failed to parse slip",
+			"filename", filename,
+			"content_type", contentType,
+			"error", err,
+		)
+		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
+			"error": "faild to process slip with AI service",
+		})
+	}
+
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"massage": "slip parsed successfully",
+		"data":    result,
+	})
+}
+
+func mimeTypeFromExtension(filename string) string {
+	return mime.TypeByExtension(filepath.Ext(filename))
+}
