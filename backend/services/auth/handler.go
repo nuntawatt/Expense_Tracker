@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"expense-tracker/pkg/httpx"
 	appvalidator "expense-tracker/pkg/validator"
 
 	"github.com/gofiber/fiber/v3"
@@ -28,16 +29,8 @@ func NewHandler(
 func (h *Handler) Signup(c fiber.Ctx) error {
 	var req SignupRequest
 
-	if err := c.Bind().Body(&req); err != nil {
-		return c.Status(400).JSON(fiber.Map{
-			"error": "invalid request body",
-		})
-	}
-
-	if err := h.validate.Struct(req); err != nil {
-		return c.Status(400).JSON(fiber.Map{
-			"error": "validation failed",
-		})
+	if ok, err := httpx.BindAndValidate(c, h.validate, &req); !ok {
+		return err
 	}
 
 	// สร้าง Context เวลา 5 วินาที เอาไว้จำกัดเวลาการทำงานของ db
@@ -66,16 +59,8 @@ func (h *Handler) Signup(c fiber.Ctx) error {
 func (h *Handler) Signin(c fiber.Ctx) error {
 	var req SigninRequest
 
-	if err := c.Bind().Body(&req); err != nil {
-		return c.Status(400).JSON(fiber.Map{
-			"error": "invalid request body",
-		})
-	}
-
-	if err := h.validate.Struct(req); err != nil {
-		return c.Status(400).JSON(fiber.Map{
-			"error": "validation failed",
-		})
+	if ok, err := httpx.BindAndValidate(c, h.validate, &req); !ok {
+		return err
 	}
 
 	// Set request timeout

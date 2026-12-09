@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"expense-tracker/pkg/httpx"
 	appvalidator "expense-tracker/pkg/validator"
 
 	"github.com/gofiber/fiber/v3"
@@ -70,16 +71,8 @@ func (h *Handler) UpdateProfile(c fiber.Ctx) error {
 
 	var req UpdateProfileRequest
 
-	if err := c.Bind().Body(&req); err != nil {
-		return c.Status(400).JSON(fiber.Map{
-			"error": "invalid request body",
-		})
-	}
-
-	if err := h.validate.Struct(req); err != nil {
-		return c.Status(400).JSON(fiber.Map{
-			"error": "validation failed",
-		})
+	if ok, err := httpx.BindAndValidate(c, h.validate, &req); !ok {
+		return err
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
