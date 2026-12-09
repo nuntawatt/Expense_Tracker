@@ -7,7 +7,7 @@ paddleocr
 # Python build tools
 setuptools
 
-# Testing
+# Test
 pytest
 
 # API
@@ -18,5 +18,5 @@ python-multipart
 # Speech-to-text
 faster-whisper>=1.1,<2
 
-# Async file I/O (anyio.NamedTemporaryFile)
+# Async file I/O
 anyio>=4.11
