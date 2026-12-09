@@ -60,3 +60,7 @@ Thumbs.db
 # Logs & Temporary files
 *.log
 tmp/
+
+# AI service local data
+ai-service/outputs/
+ai-service/samples/

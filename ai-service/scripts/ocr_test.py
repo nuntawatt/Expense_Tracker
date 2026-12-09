@@ -8,11 +8,11 @@ import time
 # Configuration
 # ==========================================
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 
-IMAGE_PATH = BASE_DIR / "receipts" / "testv2.png"
+IMAGE_PATH = BASE_DIR / "samples" / "testv2.png"
 
-OUTPUT_DIR = BASE_DIR.parent / "outputs"
+OUTPUT_DIR = BASE_DIR / "outputs"
 
 
 # ==========================================
