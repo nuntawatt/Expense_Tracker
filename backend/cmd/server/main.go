@@ -76,7 +76,7 @@ func run() error {
 	transactionHandler := transaction.NewHandler(transactionService, validate)
 
 	slipProvider := slip.NewAIProvider(aiClient)
-	slipService := slip.NewService(slipProvider)
+	slipService := slip.NewService(db, slipProvider)
 	slipHandler := slip.NewHandler(slipService)
 
 	// API routes
