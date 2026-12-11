@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/gofiber/fiber/v3"
 )
 
@@ -39,7 +41,7 @@ func NewHandler(service *Service) *Handler {
 }
 
 func (h *Handler) ParseSlip(c fiber.Ctx) error {
-	// validate JWT User
+	// 1. Validate user ID from JWT
 	userID, ok := c.Locals("userID").(string)
 	if !ok || userID == "" {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -47,7 +49,14 @@ func (h *Handler) ParseSlip(c fiber.Ctx) error {
 		})
 	}
 
-	// multipart/form-data
+	parsedUserID, err := uuid.Parse(userID)
+	if err != nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "invalid user ID",
+		})
+	}
+
+	// 2. Get uploaded file
 	fileHeader, err := c.FormFile("file")
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -55,14 +64,14 @@ func (h *Handler) ParseSlip(c fiber.Ctx) error {
 		})
 	}
 
-	// 3. ตรวจสอบขนาดไฟล์
+	// 3. Validate file size
 	if fileHeader.Size > maxFileSize {
 		return c.Status(fiber.StatusRequestEntityTooLarge).JSON(fiber.Map{
 			"error": "file size exceeds 10 MB",
 		})
 	}
 
-	// validate file and Content-Type
+	// 4. Validate file type
 	filename := filepath.Base(fileHeader.Filename)
 	extension := strings.ToLower(filepath.Ext(filename))
 	contentType := strings.ToLower(
@@ -76,7 +85,7 @@ func (h *Handler) ParseSlip(c fiber.Ctx) error {
 		})
 	}
 
-	// Open the file and limit data read
+	// 5. Read uploaded file
 	src, err := fileHeader.Open()
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -98,39 +107,47 @@ func (h *Handler) ParseSlip(c fiber.Ctx) error {
 		})
 	}
 
-	// แปลงค่าเป็น int
 	if int64(len(content)) > maxFileSize {
 		return c.Status(fiber.StatusRequestEntityTooLarge).JSON(fiber.Map{
 			"error": "file size exceeds 10 MB",
 		})
 	}
 
-	// call OCR
+	// 6. Create request context
 	ctx, cancel := context.WithTimeout(
 		context.Background(),
 		35*time.Second,
 	)
 	defer cancel()
 
+	// 7. Build service request
+	req := ParseSlipRequest{
+		UserID:      parsedUserID,
+		Filename:    filename,
+		ContentType: contentType,
+	}
+
+	// 8. Call OCR service
 	result, err := h.service.ParseSlip(
 		ctx,
-		filename,
-		contentType,
+		req,
 		bytes.NewReader(content),
 	)
 	if err != nil {
 		slog.Error("failed to parse slip",
+			"user_id", parsedUserID,
 			"filename", filename,
 			"content_type", contentType,
 			"error", err,
 		)
+
 		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
-			"error": "faild to process slip with AI service",
+			"error": "failed to process slip with AI service",
 		})
 	}
 
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
-		"massage": "slip parsed successfully",
+		"message": "slip parsed successfully",
 		"data":    result,
 	})
 }

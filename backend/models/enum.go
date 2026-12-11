@@ -21,7 +21,7 @@ const (
 )
 
 const (
-	OCRPeding     OCRStatus = "pending"
+	OCRPending    OCRStatus = "pending"
 	OCRProcessing OCRStatus = "processing"
 	OCRCompleted  OCRStatus = "completed"
 	OCRFailed     OCRStatus = "failed"

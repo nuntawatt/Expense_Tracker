@@ -1,4 +1,5 @@
-h1:Uy+rRPFzLvvzJFnMUren/gqfPQIt8vXUYc2y2oWrqVI=
+h1:n+zapu7CziGGNh89TdpJlYEgI3QVPU3Ui1z9iXr5AAI=
 20261204035547_init_schema.sql h1:6K2GCBOBwejOzHvaKuUa9PR8iYBiXqUsEQvXRyytN8w=
 20261205070608_add_user_role_check.sql h1:h5uOp2qS1B1mUrA4IInkpw2JNJtXOo/7c4ByBEZw+44=
 20261206045152_add_slip_ocr.sql h1:q81f430KljjtZvZN02eRAC04uLfGWRBCqmabiCxkYpI=
+20261209095837_edit_tran_slip.sql h1:qomWfa3HT4O7fWZPozalcSQwHhu1CmFffpak23r1pYQ=
