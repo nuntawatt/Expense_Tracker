@@ -5,6 +5,6 @@
 .DS_Store
 
 # Not needed to build the Go binary
-README.md
+*.md
 Dockerfile
 docker-compose.yml

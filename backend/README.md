@@ -16,6 +16,8 @@ REST API สำหรับจัดการรายรับรายจ่�
 
 Base path: `/api/v1` — endpoint ที่มี `y` ต้องส่ง header `Authorization: Bearer <token>`
 
+ตัวอย่างคำสั่ง `curl` สำหรับทดสอบทุก endpoint ดูได้ที่ [FRONTEND.md](FRONTEND.md)
+
 | Method | Path | Auth | รายละเอียด |
 |---|---|---|---|
 | GET | `/health` | | Health check (ไม่มี prefix) |
