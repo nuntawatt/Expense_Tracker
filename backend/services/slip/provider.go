@@ -11,8 +11,7 @@ import (
 type Provider interface {
 	ParseSlip(
 		ctx context.Context,
-		filename string,
-		contentType string,
+		filename, contentType string,
 		file io.Reader,
 	) (*ParseSlipResponse, error)
 }
@@ -51,8 +50,7 @@ func parseThaiDatetime(value *string) (*time.Time, error) {
 
 func (p *AIProvider) ParseSlip(
 	ctx context.Context,
-	filename string,
-	contentType string,
+	filename, contentType string,
 	file io.Reader,
 ) (*ParseSlipResponse, error) {
 	result, err := p.client.ParseSlip(

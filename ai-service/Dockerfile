@@ -15,10 +15,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Install locked dependencies
 COPY requirements.lock .
 
-RUN pip install --no-cache-dir --require-hashes -r requirements.lock
-
-# Run as a non-root user
-RUN useradd --create-home --uid 1000 appuser
+RUN pip install \
+    --no-cache-dir \
+    --require-hashes \
+    --only-binary :all: \
+    -r requirements.lock \
+    && useradd --create-home --uid 1000 appuser
 
 COPY --chown=appuser:appuser app/ ./app/
 

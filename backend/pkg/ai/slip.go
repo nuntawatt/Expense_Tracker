@@ -29,8 +29,7 @@ type SlipParseResponse struct {
 
 func (c *Client) ParseSlip(
 	ctx context.Context,
-	filename string,
-	contentType string,
+	filename, contentType string,
 	file io.Reader,
 ) (*SlipParseResponse, error) {
 	var body bytes.Buffer

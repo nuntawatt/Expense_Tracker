@@ -9,7 +9,7 @@ import (
 	"image"
 	"path"
 
-	// Register image decode
+	// Register image decoder for image.DecodeConfig
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	// Register WebP decoder for image.DecodeConfig
 	_ "golang.org/x/image/webp"
 
 	"expense-tracker/models"
@@ -87,12 +88,12 @@ func (s *Service) ParseSlip(
 		return nil, fmt.Errorf("validate slip image: %w", err)
 	}
 
-	slipRecord, err := s.storeSlip(ctx, req, content, extension)
+	slipRecord, err := s.saveSlip(ctx, req, content, extension)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := s.markOCRProcessing(ctx, slipRecord); err != nil {
+	if err := s.setProcessing(ctx, slipRecord); err != nil {
 		return nil, err
 	}
 
@@ -114,7 +115,7 @@ func (s *Service) ParseSlip(
 		)
 	}
 
-	if err := s.markOCRCompleted(ctx, slipRecord); err != nil {
+	if err := s.setCompleted(ctx, slipRecord); err != nil {
 		return nil, err
 	}
 
@@ -122,11 +123,11 @@ func (s *Service) ParseSlip(
 	amountValid := amountErr == nil && amount.GreaterThan(decimal.Zero)
 	dateValid := ocrResult.TransactionDatetime != nil &&
 		!ocrResult.TransactionDatetime.IsZero()
-	typeValid := isValidTransactionType(req.Type)
+	typeValid := validType(req.Type)
 
 	categoryValid := false
 	if typeValid {
-		categoryValid, err = s.categoryBelongsToUser(ctx, req)
+		categoryValid, err = s.categoryOK(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -154,7 +155,7 @@ func (s *Service) ParseSlip(
 		TransactionDate: *ocrResult.TransactionDatetime,
 	}
 
-	if err := s.saveTransactionAndVerifySlip(
+	if err := s.saveTx(
 		ctx,
 		slipRecord,
 		&transaction,
@@ -192,8 +193,7 @@ func validateRequest(req *ParseSlipRequest) error {
 	return nil
 }
 
-
-func (s *Service) storeSlip(
+func (s *Service) saveSlip(
 	ctx context.Context,
 	req ParseSlipRequest,
 	content []byte,
@@ -239,7 +239,7 @@ func (s *Service) storeSlip(
 	return &slipRecord, nil
 }
 
-func (s *Service) markOCRProcessing(
+func (s *Service) setProcessing(
 	ctx context.Context,
 	slipRecord *models.Slip,
 ) error {
@@ -263,7 +263,7 @@ func (s *Service) markOCRProcessing(
 	return fmt.Errorf("update OCR status: %w", err)
 }
 
-func (s *Service) markOCRCompleted(
+func (s *Service) setCompleted(
 	ctx context.Context,
 	slipRecord *models.Slip,
 ) error {
@@ -280,12 +280,12 @@ func (s *Service) markOCRCompleted(
 	return nil
 }
 
-func isValidTransactionType(t *string) bool {
+func validType(t *string) bool {
 	return t != nil &&
 		(*t == string(models.Income) || *t == string(models.Expense))
 }
 
-func (s *Service) categoryBelongsToUser(
+func (s *Service) categoryOK(
 	ctx context.Context,
 	req ParseSlipRequest,
 ) (bool, error) {
@@ -315,7 +315,7 @@ func (s *Service) categoryBelongsToUser(
 	return exists, nil
 }
 
-func (s *Service) saveTransactionAndVerifySlip(
+func (s *Service) saveTx(
 	ctx context.Context,
 	slipRecord *models.Slip,
 	transaction *models.Transaction,
@@ -379,8 +379,7 @@ func (s *Service) handleOCRFailure(
 
 func validateImage(
 	file io.Reader,
-	filename string,
-	contentType string,
+	filename, contentType string,
 ) ([]byte, string, error) {
 	if file == nil {
 		return nil, "", errors.New("file is required")
