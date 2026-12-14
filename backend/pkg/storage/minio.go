@@ -18,7 +18,7 @@ type MinIO struct {
 func NewMinIO(
 	ctx context.Context,
 	endpoint, accessKey, secretKey, bucket string,
-	useSSL bool,
+	useSSL bool,	
 ) (*MinIO, error) {
 	if strings.TrimSpace(endpoint) == "" {
 		return nil, fmt.Errorf("minio endpoint is required")

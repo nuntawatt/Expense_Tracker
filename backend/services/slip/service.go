@@ -176,6 +176,7 @@ func (s *Service) ParseSlip(
 	}, nil
 }
 
+// checks and normalizes the request
 func validateRequest(req *ParseSlipRequest) error {
 	if req.UserID == uuid.Nil {
 		return errors.New("invalid user ID")
@@ -193,6 +194,7 @@ func validateRequest(req *ParseSlipRequest) error {
 	return nil
 }
 
+// uploads the image and creates the slip record
 func (s *Service) saveSlip(
 	ctx context.Context,
 	req ParseSlipRequest,
@@ -239,6 +241,7 @@ func (s *Service) saveSlip(
 	return &slipRecord, nil
 }
 
+// marks OCR as processing
 func (s *Service) setProcessing(
 	ctx context.Context,
 	slipRecord *models.Slip,
@@ -263,6 +266,7 @@ func (s *Service) setProcessing(
 	return fmt.Errorf("update OCR status: %w", err)
 }
 
+// marks OCR as completed
 func (s *Service) setCompleted(
 	ctx context.Context,
 	slipRecord *models.Slip,
@@ -280,11 +284,13 @@ func (s *Service) setCompleted(
 	return nil
 }
 
+// reports whether the type is income or expense
 func validType(t *string) bool {
 	return t != nil &&
 		(*t == string(models.Income) || *t == string(models.Expense))
 }
 
+// reports whether the category belongs to the user and matches the type
 func (s *Service) categoryOK(
 	ctx context.Context,
 	req ParseSlipRequest,
@@ -315,6 +321,7 @@ func (s *Service) categoryOK(
 	return exists, nil
 }
 
+// creates the transaction and verifies the slip atomically
 func (s *Service) saveTx(
 	ctx context.Context,
 	slipRecord *models.Slip,
@@ -341,6 +348,7 @@ func (s *Service) saveTx(
 	})
 }
 
+// marks OCR as failed and returns a review response
 func (s *Service) handleOCRFailure(
 	ctx context.Context,
 	slipRecord *models.Slip,
@@ -377,6 +385,7 @@ func (s *Service) handleOCRFailure(
 	}, nil
 }
 
+// validates size, type, format and extension.
 func validateImage(
 	file io.Reader,
 	filename, contentType string,
@@ -451,6 +460,7 @@ func validateImage(
 	return content, extension, nil
 }
 
+// converts the OCR amount to a decimal.
 func parseAmount(value *json.Number) (decimal.Decimal, error) {
 	if value == nil {
 		return decimal.Zero, errors.New("amount is missing")
@@ -464,6 +474,7 @@ func parseAmount(value *json.Number) (decimal.Decimal, error) {
 	return amount, nil
 }
 
+// returns nil if the amount is invalid.
 func amountPointer(
 	amount decimal.Decimal,
 	err error,
