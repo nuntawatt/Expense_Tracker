@@ -1,6 +1,6 @@
 # Expense Tracker Backend
 
-REST API สำหรับจัดการรายรับรายจ่ายส่วนบุคคล รองรับผู้ใช้งาน หมวดหมู่ ธุรกรรม และอ่านสลิปโอนเงินด้วย OCR (ผ่าน [ai-service](../ai-service/README.md))
+REST API สำหรับจัดการรายรับรายจ่ายส่วนบุคคล รองรับผู้ใช้งาน หมวดหมู่ ธุรกรรม และอ่านสลิปโอนเงินด้วย OCR ผ่าน ai-service
 
 ## Tech Stack
 
@@ -14,22 +14,23 @@ REST API สำหรับจัดการรายรับรายจ่�
 
 ## API
 
-Base path: `/api/v1` — endpoint ที่มี 🔒 ต้องส่ง header `Authorization: Bearer <token>`
+Base path: `/api/v1` — endpoint ต้องส่ง header `Authorization: Bearer <token>`
 
-| Method | Path | 🔒 | รายละเอียด |
+| Method | Path | Access | รายละเอียด |
 |---|---|---|---|
 | GET | `/health` (ไม่มี prefix) | | Health check |
 | POST | `/signup` | | สมัครสมาชิก |
 | POST | `/signin` | | เข้าสู่ระบบ |
-| GET | `/profile` | 🔒 | ดูโปรไฟล์ |
-| PUT | `/profile` | 🔒 | แก้ไขโปรไฟล์ |
-| DELETE | `/users/:id` | 🔒 | ลบผู้ใช้ |
-| GET | `/categories` | 🔒 | รายการหมวดหมู่ |
-| POST | `/categories` | 🔒 | สร้างหมวดหมู่ |
-| PUT | `/categories/:id` | 🔒 | แก้ไขหมวดหมู่ |
-| DELETE | `/categories/:id` | 🔒 | ลบหมวดหมู่ |
-| POST | `/transaction` | 🔒 | สร้างธุรกรรมจากข้อความ (ผ่าน AI) |
-| POST | `/slip` | 🔒 | อัปโหลดสลิป (multipart) |
+| GET | `/profile` | y | ดูโปรไฟล์ |
+| PUT | `/profile` | y | แก้ไขโปรไฟล์ |
+| DELETE | `/users/:id` | y | ลบผู้ใช้ |
+| GET | `/categories` | y | รายการหมวดหมู่ |
+| POST | `/categories` | y | สร้างหมวดหมู่ |
+| PUT | `/categories/:id` | y | แก้ไขหมวดหมู่ |
+| DELETE | `/categories/:id` | y | ลบหมวดหมู่ |
+| POST | `/transaction` | y | สร้างธุรกรรมจากข้อความ (ผ่าน AI) |
+| POST | `/slip` | y | อัปโหลดสลิป (multipart) |
+| GET | `/slip/:id` | y | ดึงข้อมูลต้อง id ดูรูปภาพ |
 
 ### Slip Flow
 
