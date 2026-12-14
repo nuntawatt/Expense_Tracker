@@ -17,8 +17,7 @@ type MinIO struct {
 
 func NewMinIO(
 	ctx context.Context,
-	endpoint string,
-	accessKey, secretKey, bucket string,
+	endpoint, accessKey, secretKey, bucket string,
 	useSSL bool,
 ) (*MinIO, error) {
 	if strings.TrimSpace(endpoint) == "" {
