@@ -8,7 +8,7 @@ from starlette.concurrency import run_in_threadpool
 from app.schemas.slip import SlipParseResponse
 
 
-router = APIRouter(prefix="/slips", tags=["Slips"])
+router = APIRouter(prefix="/slip", tags=["Slips"])
 
 MAX_FILE_SIZE = 10 * 1024 * 1024
 ALLOWED_CONTENT_TYPES = {
@@ -19,7 +19,7 @@ ALLOWED_CONTENT_TYPES = {
 
 
 @router.post(
-    "/parse",
+    "",
     responses={
         400: {"description": "Uploaded file is empty or could not be processed."},
         413: {"description": "File size exceeds 10 MB."},

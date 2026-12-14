@@ -11,6 +11,7 @@ import (
 	"expense-tracker/services/auth"
 	"expense-tracker/services/category"
 	"expense-tracker/services/slip"
+	"expense-tracker/services/speech"
 	"expense-tracker/services/transaction"
 	"expense-tracker/services/user"
 	"fmt"
@@ -58,7 +59,8 @@ func run() error {
 
 	// Initialize fiber app
 	app := fiber.New(fiber.Config{
-		AppName: "Expense Tracker API",
+		AppName:   "Expense Tracker API",
+		BodyLimit: 26 * 1024 * 1024,
 	})
 
 	// Initialize auth service and handler
@@ -76,6 +78,9 @@ func run() error {
 
 	transactionService := transaction.NewService(aiClient)
 	transactionHandler := transaction.NewHandler(transactionService, validate)
+
+	speechService := speech.NewService(aiClient)
+	speechHandler := speech.NewHandler(speechService)
 
 	slipProvider := slip.NewAIProvider(aiClient)
 
@@ -98,6 +103,7 @@ func run() error {
 	routes.User(app, userHandler, cfg.JWTSecret)
 	routes.Category(app, categoryHandler, cfg.JWTSecret)
 	routes.Transaction(app, transactionHandler, cfg.JWTSecret)
+	routes.Speech(app, speechHandler, cfg.JWTSecret)
 	routes.Slip(app, slipHandler, cfg.JWTSecret)
 
 	addr := ":" + cfg.AppPort

@@ -1,6 +1,6 @@
 # Expense Tracker Backend
 
-REST API สำหรับจัดการรายรับรายจ่ายส่วนบุคคล รองรับผู้ใช้งาน หมวดหมู่ ธุรกรรม และอ่านสลิปโอนเงินด้วย OCR ผ่าน ai-service
+REST API สำหรับจัดการรายรับรายจ่ายส่วนบุคคล รองรับผู้ใช้งาน หมวดหมู่ ธุรกรรม ถอดเสียง และอ่านสลิปโอนเงินด้วย OCR ผ่าน ai-service
 
 ## Tech Stack
 
@@ -14,11 +14,11 @@ REST API สำหรับจัดการรายรับรายจ่�
 
 ## API
 
-Base path: `/api/v1` — endpoint ต้องส่ง header `Authorization: Bearer <token>`
+Base path: `/api/v1` — endpoint ที่มี `y` ต้องส่ง header `Authorization: Bearer <token>`
 
-| Method | Path | Access | รายละเอียด |
+| Method | Path | Auth | รายละเอียด |
 |---|---|---|---|
-| GET | `/health` (ไม่มี prefix) | | Health check |
+| GET | `/health` | | Health check (ไม่มี prefix) |
 | POST | `/signup` | | สมัครสมาชิก |
 | POST | `/signin` | | เข้าสู่ระบบ |
 | GET | `/profile` | y | ดูโปรไฟล์ |
@@ -28,14 +28,29 @@ Base path: `/api/v1` — endpoint ต้องส่ง header `Authorization: B
 | POST | `/categories` | y | สร้างหมวดหมู่ |
 | PUT | `/categories/:id` | y | แก้ไขหมวดหมู่ |
 | DELETE | `/categories/:id` | y | ลบหมวดหมู่ |
-| POST | `/transaction` | y | สร้างธุรกรรมจากข้อความ (ผ่าน AI) |
-| POST | `/slip` | y | อัปโหลดสลิป (multipart) |
-| GET | `/slip/:id` | y | ดึงข้อมูลต้อง id ดูรูปภาพ |
+| POST | `/transaction` | y | สกัดข้อมูลธุรกรรมจากข้อความ (ผ่าน AI) |
+| POST | `/speech-to-text` | y | ถอดเสียงเป็นข้อความ (multipart, ผ่าน AI) |
+| POST | `/slip` | y | อัปโหลดและอ่านสลิป (multipart, ผ่าน AI) |
+| GET | `/slip/:id` | y | ดึงข้อมูลสลิปและลิงก์รูปภาพ |
 
-### Slip Flow
+### Flows
+
+**Slip** (`POST /slip`)
 
 ```text
-อัปโหลด → ตรวจไฟล์ → เก็บใน MinIO → OCR (ai-service) → ตรวจผล
+อัปโหลดรูป (field: file, ≤ 10 MB) -> ตรวจไฟล์ -> เก็บใน MinIO -> OCR (ai-service) -> ตรวจผล
+```
+
+**Speech-to-Text** (`POST /speech-to-text`)
+
+```text
+อัปโหลดเสียง (field: file, ≤ 25 MB) -> ตรวจไฟล์ -> ถอดเสียง (ai-service) -> ข้อความ (text)
+```
+
+**Transaction** (`POST /transaction`)
+
+```text
+ส่งข้อความ (text) -> ตรวจข้อมูล -> สกัดรายการ (ai-service) -> ข้อมูลธุรกรรม
 ```
 
 ## Database Migration

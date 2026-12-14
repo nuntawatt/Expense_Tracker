@@ -8,7 +8,7 @@ from starlette.concurrency import run_in_threadpool
 from app.schemas.speech import SpeechTranscriptionResponse
 
 
-router = APIRouter(prefix="/speech", tags=["Speech"])
+router = APIRouter(prefix="/speech-to-text", tags=["Speech"])
 
 MAX_AUDIO_SIZE = 25 * 1024 * 1024
 ALLOWED_AUDIO_EXTENSIONS = {
@@ -17,7 +17,7 @@ ALLOWED_AUDIO_EXTENSIONS = {
 
 
 @router.post(
-    "/transcribe",
+    "",
     responses={
         400: {"description": "Uploaded audio is empty or could not be processed."},
         413: {"description": "Audio file exceeds 25 MB."},

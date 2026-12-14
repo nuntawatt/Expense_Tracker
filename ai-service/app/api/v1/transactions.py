@@ -6,11 +6,11 @@ from app.schemas.transaction import (
 )
 
 
-router = APIRouter(prefix="/transactions", tags=["Transactions"])
+router = APIRouter(prefix="/transaction", tags=["Transactions"])
 
 
 @router.post(
-    "/extract",
+    "",
     responses={
         503: {"description": "Transaction extraction service is not initialized."},
     },

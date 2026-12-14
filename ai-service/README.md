@@ -18,9 +18,9 @@ Swagger UI: http://localhost:8000/docs
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/health` | Health check |
-| POST | `/api/v1/slips/parse` | Parse a slip image (jpg, png, webp; max 10 MB) |
-| POST | `/api/v1/speech/transcribe` | Transcribe audio (max 25 MB) |
-| POST | `/api/v1/transactions/extract` | Extract amount, type, and date from text |
+| POST | `/api/v1/slip` | Parse a slip image (jpg, png, webp; max 10 MB) |
+| POST | `/api/v1/speech-to-text` | Transcribe audio (max 25 MB) |
+| POST | `/api/v1/transaction` | Extract amount, type, and date from text |
 
 ## Configuration
 
