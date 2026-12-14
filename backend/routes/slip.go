@@ -17,4 +17,5 @@ func Slip(
 	protected := api.Group("", middleware.Auth(jwtSecret))
 
 	protected.Post("/slip", slipHandler.ParseSlip)
+	protected.Get("/slip/:id", slipHandler.GetSlip)
 }

@@ -38,7 +38,7 @@ func getUserID(c fiber.Ctx) (string, bool) {
 func (h *Handler) GetCategories(c fiber.Ctx) error {
 	userID, ok := getUserID(c)
 	if !ok {
-		return c.Status(401).JSON(fiber.Map{
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "unauthorized",
 		})
 	}
@@ -48,12 +48,12 @@ func (h *Handler) GetCategories(c fiber.Ctx) error {
 
 	result, err := h.service.GetCategories(ctx, userID)
 	if err != nil {
-		return c.Status(500).JSON(fiber.Map{
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": msgInternalServerError,
 		})
 	}
 
-	return c.Status(200).JSON(fiber.Map{
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"data": result,
 	})
 }
@@ -62,7 +62,7 @@ func (h *Handler) GetCategories(c fiber.Ctx) error {
 func (h *Handler) CreateCategory(c fiber.Ctx) error {
 	userID, ok := getUserID(c)
 	if !ok {
-		return c.Status(401).JSON(fiber.Map{
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "unauthorized",
 		})
 	}
@@ -79,17 +79,17 @@ func (h *Handler) CreateCategory(c fiber.Ctx) error {
 	result, err := h.service.CreateCategory(ctx, userID, req)
 	if err != nil {
 		if errors.Is(err, ErrInvalidType) {
-			return c.Status(400).JSON(fiber.Map{
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 				"error": "invalid category type",
 			})
 		}
 
-		return c.Status(500).JSON(fiber.Map{
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": msgInternalServerError,
 		})
 	}
 
-	return c.Status(201).JSON(fiber.Map{
+	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"message": "create category success",
 		"data":    result,
 	})
@@ -99,7 +99,7 @@ func (h *Handler) CreateCategory(c fiber.Ctx) error {
 func (h *Handler) UpdateCategory(c fiber.Ctx) error {
 	userID, ok := getUserID(c)
 	if !ok {
-		return c.Status(401).JSON(fiber.Map{
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "unauthorized",
 		})
 	}
@@ -122,17 +122,17 @@ func (h *Handler) UpdateCategory(c fiber.Ctx) error {
 
 	if err != nil {
 		if errors.Is(err, ErrCategoryNotFound) {
-			return c.Status(404).JSON(fiber.Map{
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"error": "category not found",
 			})
 		}
 
-		return c.Status(500).JSON(fiber.Map{
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": msgInternalServerError,
 		})
 	}
 
-	return c.Status(200).JSON(fiber.Map{
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"message": "update category success",
 		"data":    result,
 	})
@@ -142,7 +142,7 @@ func (h *Handler) UpdateCategory(c fiber.Ctx) error {
 func (h *Handler) DeleteCategory(c fiber.Ctx) error {
 	userID, ok := getUserID(c)
 	if !ok {
-		return c.Status(401).JSON(fiber.Map{
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "unauthorized",
 		})
 	}
@@ -159,23 +159,23 @@ func (h *Handler) DeleteCategory(c fiber.Ctx) error {
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrCategoryNotFound):
-			return c.Status(404).JSON(fiber.Map{
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"error": "category not found",
 			})
 
 		case errors.Is(err, ErrCategoryInUse):
-			return c.Status(409).JSON(fiber.Map{
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
 				"error": "category is being used",
 			})
 
 		default:
-			return c.Status(500).JSON(fiber.Map{
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"error": msgInternalServerError,
 			})
 		}
 	}
 
-	return c.Status(200).JSON(fiber.Map{
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"message": "delete category success",
 	})
 }

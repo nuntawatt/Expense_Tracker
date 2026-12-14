@@ -33,6 +33,15 @@ type ParseSlipResponse struct {
 	FieldConfidence     map[string]float64 `json:"field_confidence"`
 }
 
+type SlipResponse struct {
+	ID            uuid.UUID  `json:"id"`
+	TransactionID *uuid.UUID `json:"transaction_id,omitempty"`
+	Status        string     `json:"status"`
+	OCRStatus     string     `json:"ocr_status"`
+	ImageURL      string     `json:"image_url"`
+	CreatedAt     time.Time  `json:"created_at"`
+}
+
 type HybridSlipResponse struct {
 	SlipID              uuid.UUID        `json:"slip_id"`
 	TransactionID       *uuid.UUID       `json:"transaction_id,omitempty"`

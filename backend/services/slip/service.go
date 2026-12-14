@@ -34,6 +34,14 @@ const (
 	contentTypeJPEG = "image/jpeg"
 	contentTypePNG  = "image/png"
 	contentTypeWebP = "image/webp"
+
+	imageURLTTL = time.Hour
+)
+
+var (
+	ErrSlipNotFound   = errors.New("slip not found")
+	ErrInvalidRequest = errors.New("invalid request")
+	ErrInvalidImage   = errors.New("invalid image")
 )
 
 type Service struct {
@@ -52,6 +60,8 @@ type ObjectStorage interface {
 	) error
 
 	Delete(ctx context.Context, objectKey string) error
+
+	URL(ctx context.Context, objectKey string, ttl time.Duration) (string, error)
 }
 
 func NewService(
@@ -76,7 +86,7 @@ func (s *Service) ParseSlip(
 	}
 
 	if err := validateRequest(&req); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrInvalidRequest, err)
 	}
 
 	content, extension, err := validateImage(
@@ -85,7 +95,7 @@ func (s *Service) ParseSlip(
 		req.ContentType,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("validate slip image: %w", err)
+		return nil, fmt.Errorf("%w: %w", ErrInvalidImage, err)
 	}
 
 	slipRecord, err := s.saveSlip(ctx, req, content, extension)
@@ -484,4 +494,36 @@ func amountPointer(
 	}
 
 	return &amount
+}
+
+// GetSlip returns the user's slip with a temporary image URL.
+func (s *Service) GetSlip(
+	ctx context.Context,
+	userID, slipID uuid.UUID,
+) (*SlipResponse, error) {
+	var slip models.Slip
+
+	err := s.db.WithContext(ctx).
+		Where("id = ? AND user_id = ?", slipID, userID).
+		First(&slip).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrSlipNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get slip: %w", err)
+	}
+
+	imageURL, err := s.storage.URL(ctx, slip.FileURL, imageURLTTL)
+	if err != nil {
+		return nil, fmt.Errorf("create image url: %w", err)
+	}
+
+	return &SlipResponse{
+		ID:            slip.ID,
+		TransactionID: slip.TransactionID,
+		Status:        string(slip.Status),
+		OCRStatus:     string(slip.OCRStatus),
+		ImageURL:      imageURL,
+		CreatedAt:     slip.CreatedAt,
+	}, nil
 }

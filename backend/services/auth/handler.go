@@ -40,17 +40,17 @@ func (h *Handler) Signup(c fiber.Ctx) error {
 	result, err := h.service.Signup(ctx, req)
 	if err != nil {
 		if errors.Is(err, ErrAlreadyExists) {
-			return c.Status(409).JSON(fiber.Map{
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
 				"error": "email already exists",
 			})
 		}
 
-		return c.Status(500).JSON(fiber.Map{
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "internal server error",
 		})
 	}
 
-	return c.Status(201).JSON(fiber.Map{
+	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"message": "register success",
 		"data":    result,
 	})
@@ -70,17 +70,17 @@ func (h *Handler) Signin(c fiber.Ctx) error {
 	result, err := h.service.Signin(ctx, req)
 	if err != nil {
 		if errors.Is(err, ErrInvalid) {
-			return c.Status(401).JSON(fiber.Map{
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"error": "invalid email or password",
 			})
 		}
 
-		return c.Status(500).JSON(fiber.Map{
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "internal server error",
 		})
 	}
 
-	return c.Status(200).JSON(fiber.Map{
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"message": "signin success",
 		"data":    result,
 	})

@@ -34,7 +34,7 @@ func NewHandler(
 func (h *Handler) GetProfile(c fiber.Ctx) error {
 	userID, ok := c.Locals("userID").(string)
 	if !ok || userID == "" {
-		return c.Status(401).JSON(fiber.Map{
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "unauthorized",
 		})
 	}
@@ -45,17 +45,17 @@ func (h *Handler) GetProfile(c fiber.Ctx) error {
 	result, err := h.service.GetProfile(ctx, userID)
 	if err != nil {
 		if errors.Is(err, ErrUserNotFound) {
-			return c.Status(404).JSON(fiber.Map{
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"error": msgUserNotFound,
 			})
 		}
 
-		return c.Status(500).JSON(fiber.Map{
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": msgInternalServerError,
 		})
 	}
 
-	return c.Status(200).JSON(fiber.Map{
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"data": result,
 	})
 }
@@ -63,7 +63,7 @@ func (h *Handler) GetProfile(c fiber.Ctx) error {
 func (h *Handler) UpdateProfile(c fiber.Ctx) error {
 	userID, ok := c.Locals("userID").(string)
 	if !ok || userID == "" {
-		return c.Status(401).JSON(fiber.Map{
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "unauthorized",
 		})
 	}
@@ -80,17 +80,17 @@ func (h *Handler) UpdateProfile(c fiber.Ctx) error {
 	result, err := h.service.UpdateProfile(ctx, userID, req)
 	if err != nil {
 		if errors.Is(err, ErrUserNotFound) {
-			return c.Status(404).JSON(fiber.Map{
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"error": msgUserNotFound,
 			})
 		}
 
-		return c.Status(500).JSON(fiber.Map{
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": msgInternalServerError,
 		})
 	}
 
-	return c.Status(200).JSON(fiber.Map{
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"message": "update profile success",
 		"data":    result,
 	})
@@ -99,7 +99,7 @@ func (h *Handler) UpdateProfile(c fiber.Ctx) error {
 func (h *Handler) DeleteUser(c fiber.Ctx) error {
 	requesterID, ok := c.Locals("userID").(string)
 	if !ok || requesterID == "" {
-		return c.Status(401).JSON(fiber.Map{
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "unauthorized",
 		})
 	}
@@ -112,23 +112,23 @@ func (h *Handler) DeleteUser(c fiber.Ctx) error {
 	err := h.service.DeleteUser(ctx, requesterID, targetID)
 	if err != nil {
 		if errors.Is(err, ErrForbidden) {
-			return c.Status(403).JSON(fiber.Map{
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"error": "forbidden",
 			})
 		}
 
 		if errors.Is(err, ErrUserNotFound) {
-			return c.Status(404).JSON(fiber.Map{
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
 				"error": msgUserNotFound,
 			})
 		}
 
-		return c.Status(500).JSON(fiber.Map{
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": msgInternalServerError,
 		})
 	}
 
-	return c.Status(200).JSON(fiber.Map{
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"message": "delete user success",
 	})
 }

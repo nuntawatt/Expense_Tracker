@@ -3,6 +3,8 @@ package slip
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -133,16 +135,7 @@ func (h *Handler) ParseSlip(c fiber.Ctx) error {
 		bytes.NewReader(content),
 	)
 	if err != nil {
-		slog.Error("failed to parse slip",
-			"user_id", parsedUserID,
-			"filename", filename,
-			"content_type", contentType,
-			"error", err,
-		)
-
-		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
-			"error": "failed to process slip with AI service",
-		})
+		return respondError(c, err)
 	}
 
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
@@ -151,6 +144,50 @@ func (h *Handler) ParseSlip(c fiber.Ctx) error {
 	})
 }
 
-// func mimeTypeFromExtension(filename string) string {
-// 	return mime.TypeByExtension(filepath.Ext(filename))
-// }
+// return a slip by ID with a temporary image URL
+func (h *Handler) GetSlip(c fiber.Ctx) error {
+	userID, err := uuid.Parse(fmt.Sprint(c.Locals("userID")))
+	if err != nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "unauthorized",
+		})
+	}
+
+	slipID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "invalid slip ID",
+		})
+	}
+
+	slip, err := h.service.GetSlip(c.Context(), userID, slipID)
+	if err != nil {
+		return respondError(c, err)
+	}
+
+	return c.JSON(fiber.Map{"data": slip})
+}
+
+// maps a service error to an HTTP response
+func respondError(c fiber.Ctx, err error) error {
+	switch {
+	case errors.Is(err, ErrInvalidRequest), errors.Is(err, ErrInvalidImage):
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": err.Error(),
+		})
+	case errors.Is(err, ErrSlipNotFound):
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"error": "slip not found",
+		})
+	default:
+		slog.Error("slip request failed",
+			"method", c.Method(),
+			"path", c.Path(),
+			"error", err,
+		)
+
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "internal server error",
+		})
+	}
+}

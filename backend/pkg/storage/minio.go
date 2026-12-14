@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
@@ -108,6 +109,24 @@ func (m *MinIO) Upload(
 	}
 
 	return nil
+}
+
+// returns a temporary download link for the object.
+func (m *MinIO) URL(
+	ctx context.Context,
+	objectKey string,
+	ttl time.Duration,
+) (string, error) {
+	if strings.TrimSpace(objectKey) == "" {
+		return "", fmt.Errorf("object key is required")
+	}
+
+	u, err := m.client.PresignedGetObject(ctx, m.bucket, objectKey, ttl, nil)
+	if err != nil {
+		return "", fmt.Errorf("presign minio object: %w", err)
+	}
+
+	return u.String(), nil
 }
 
 func (m *MinIO) Delete(ctx context.Context, objectKey string) error {
