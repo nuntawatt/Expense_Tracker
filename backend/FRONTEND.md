@@ -1,10 +1,6 @@
 # Frontend API Guide (`curl`)
 
-คู่มือทดสอบและเชื่อมต่อ API สำหรับทีม Frontend
-
-- **Base URL:** `http://localhost:8080/api/v1`
-- **Auth Header:** `Authorization: Bearer <token>` (ยกเว้น `/health`, `/signup`, `/signin`)
-- **Format:** `application/json` (ยกเว้นอัปโหลดไฟล์ใช้ `multipart/form-data` field ชื่อ `file`)
+คู่มือเรียกใช้และทดสอบ API สำหรับทีม Frontend
 
 ## Quick Start
 
@@ -21,15 +17,15 @@ export TOKEN="<paste_token_here>"
 
 ## 1. Auth
 
-> เงื่อนไข `signup`: `username` เป็นอังกฤษ/ตัวเลข 3–20 ตัว, `password` ≥ 8 ตัว มีตัวพิมพ์ใหญ่ + ตัวพิมพ์เล็ก + ตัวเลข (`signup` คืน `token` ให้ใช้ได้ทันทีเหมือน `signin`)
+> เงื่อนไข `signup`: `username` อังกฤษ/ตัวเลข 3–20 ตัว, `password` ≥ 8 ตัว ต้องมีพิมพ์ใหญ่ + พิมพ์เล็ก + ตัวเลข
 
 ```bash
-# สมัครสมาชิก
+# POST /api/v1/signup
 curl -s -X POST "$BASE_URL/api/v1/signup" \
   -H "Content-Type: application/json" \
   -d '{"username":"testuser01","email":"test@example.com","password":"Password123","confirm_password":"Password123"}'
 
-# เข้าสู่ระบบ
+# POST /api/v1/signin
 curl -s -X POST "$BASE_URL/api/v1/signin" \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com","password":"Password123"}'
@@ -59,17 +55,17 @@ curl -s -X POST "$BASE_URL/api/v1/signin" \
 ## 2. User
 
 ```bash
-# ดูโปรไฟล์
+# GET /api/v1/profile
 curl -s "$BASE_URL/api/v1/profile" \
   -H "Authorization: Bearer $TOKEN"
 
-# แก้ไขโปรไฟล์ (name: 3–100 ตัว)
+# PUT /api/v1/profile (name: 3–100 ตัว)
 curl -s -X PUT "$BASE_URL/api/v1/profile" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"New Name","profile_url":"https://example.com/avatar.png"}'
 
-# ลบผู้ใช้ (เฉพาะ admin, user ทั่วไปได้ 403)
+# DELETE /api/v1/users/:id (เฉพาะ admin, user ทั่วไปได้ 403)
 curl -s -X DELETE "$BASE_URL/api/v1/users/<user_id>" \
   -H "Authorization: Bearer $TOKEN"
 ```
@@ -79,30 +75,30 @@ curl -s -X DELETE "$BASE_URL/api/v1/users/<user_id>" \
 > `name`: 2–100 ตัว, `type`: `"income"` หรือ `"expense"` (ลบไม่ได้ถ้ามีธุรกรรมใช้งานอยู่ จะได้ `409`)
 
 ```bash
-# ดูทั้งหมด
+# GET /api/v1/categories
 curl -s "$BASE_URL/api/v1/categories" \
   -H "Authorization: Bearer $TOKEN"
 
-# สร้างหมวดหมู่
+# POST /api/v1/categories
 curl -s -X POST "$BASE_URL/api/v1/categories" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"อาหาร","type":"expense"}'
 
-# แก้ไขชื่อหมวดหมู่
+# PUT /api/v1/categories/:id
 curl -s -X PUT "$BASE_URL/api/v1/categories/<category_id>" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"อาหารและเครื่องดื่ม"}'
 
-# ลบหมวดหมู่
+# DELETE /api/v1/categories/:id
 curl -s -X DELETE "$BASE_URL/api/v1/categories/<category_id>" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
 ## 4. Speech-to-Text (`POST /api/v1/speech-to-text`)
 
-ถอดเสียงเป็นข้อความ (รองรับ `.mp3 .wav .m4a .mp4 .mpeg .mpga .webm .ogg .flac`, ไม่เกิน **25 MB**)
+อัดเสียงเสร็จแล้วส่งทั้งไฟล์เพื่อถอดเป็นข้อความ (รองรับ `.mp3 .wav .m4a .mp4 .mpeg .mpga .webm .ogg .flac`, ไม่เกิน **25 MB**)
 
 ```bash
 curl -s -X POST "$BASE_URL/api/v1/speech-to-text" \
@@ -121,9 +117,16 @@ curl -s -X POST "$BASE_URL/api/v1/speech-to-text" \
 }
 ```
 
+> **สำหรับ Frontend (เปิดไมค์ด้วย `MediaRecorder`):** ตอนใส่ `Blob` ลง `FormData` **ต้องระบุชื่อไฟล์ที่มีนามสกุลด้วย** (เช่น `.webm` บน Chrome/Firefox หรือ `.mp4` บน Safari) ไม่งั้นจะได้ `415 Unsupported Media Type`:
+>
+> ```js
+> const ext = blob.type.includes("mp4") ? "mp4" : "webm";
+> formData.append("file", blob, `voice.${ext}`);
+> ```
+
 ## 5. Extract Transaction (`POST /api/v1/transaction`)
 
-สกัดยอดเงิน ประเภท และวันเวลาจากข้อความ (`text`: 1–10,000 ตัว — นำ `data.text` จากข้อ 4 มาใช้ต่อได้)
+สกัดยอดเงิน ประเภท และวันเวลาจากข้อความ (`text`: 1–10,000 ตัว — นำ `data.text` จากข้อ 4 มาส่งต่อได้)
 
 ```bash
 curl -s -X POST "$BASE_URL/api/v1/transaction" \
@@ -149,12 +152,12 @@ curl -s -X POST "$BASE_URL/api/v1/transaction" \
 อัปโหลดสลิปเพื่ออ่านข้อมูลด้วย OCR (รองรับ `.jpg .jpeg .png .webp`, ไม่เกิน **10 MB**)
 
 ```bash
-# อัปโหลดและอ่านสลิป (ถ้าส่ง .webp แล้วเจอ 415 ให้ต่อท้าย ;type=image/webp)
+# POST /api/v1/slip (ถ้าส่ง .webp แล้วเจอ 415 ให้ต่อท้าย ;type=image/webp)
 curl -s -X POST "$BASE_URL/api/v1/slip" \
   -H "Authorization: Bearer $TOKEN" \
   -F "file=@/path/to/slip.jpg"
 
-# ดึงข้อมูลสลิปพร้อม image_url (presigned URL อายุ 1 ชั่วโมง)
+# GET /api/v1/slip/:id (คืน image_url เป็น presigned URL อายุ 1 ชั่วโมง)
 curl -s "$BASE_URL/api/v1/slip/<slip_id>" \
   -H "Authorization: Bearer $TOKEN"
 ```
@@ -162,7 +165,7 @@ curl -s "$BASE_URL/api/v1/slip/<slip_id>" \
 <details>
 <summary>ตัวอย่าง Response ของ Slip</summary>
 
-`POST /slip` (หาก OCR ล้มเหลว จะยังได้ HTTP `200` โดยมี `"ocr_status": "failed"` และ `"review_required": true`):
+`POST /api/v1/slip` (หาก OCR ล้มเหลว จะยังได้ HTTP `200` โดยมี `"ocr_status": "failed"` และ `"review_required": true`):
 
 ```json
 {
@@ -179,7 +182,7 @@ curl -s "$BASE_URL/api/v1/slip/<slip_id>" \
 }
 ```
 
-`GET /slip/:id`:
+`GET /api/v1/slip/:id`:
 
 ```json
 {
