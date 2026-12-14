@@ -7,11 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"path"
+
+	// Register image decode
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
 	"net/http"
-	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -25,7 +27,13 @@ import (
 	"gorm.io/gorm"
 )
 
-const maxSlipSize = 10 * 1024 * 1024
+const (
+	maxSlipSize = 10 * 1024 * 1024
+
+	contentTypeJPEG = "image/jpeg"
+	contentTypePNG  = "image/png"
+	contentTypeWebP = "image/webp"
+)
 
 type Service struct {
 	db       *gorm.DB
@@ -63,20 +71,12 @@ func (s *Service) ParseSlip(
 	file io.Reader,
 ) (*HybridSlipResponse, error) {
 
-	// Validate dependencies
-	if s.db == nil {
-		return nil, errors.New("database is not configured")
+	// 1. Validate dependencies
+	if s.db == nil || s.provider == nil || s.storage == nil {
+		return nil, errors.New("service dependencies are not configured")
 	}
 
-	if s.provider == nil {
-		return nil, errors.New("AI provider is not configured")
-	}
-
-	if s.storage == nil {
-		return nil, errors.New("storage is not configured")
-	}
-
-	// Validate request
+	// 2. Validate request
 	if req.UserID == uuid.Nil {
 		return nil, errors.New("invalid user ID")
 	}
@@ -85,88 +85,32 @@ func (s *Service) ParseSlip(
 		return nil, errors.New("filename is required")
 	}
 
-	if strings.TrimSpace(req.ContentType) == "" {
-		return nil, errors.New("content type is required")
-	}
-
 	req.ContentType = strings.ToLower(
 		strings.TrimSpace(req.ContentType),
 	)
 
-	if file == nil {
-		return nil, errors.New("file is required")
+	if req.ContentType == "" {
+		return nil, errors.New("content type is required")
 	}
 
-	// Read file with size limit
-	content, err := io.ReadAll(
-		io.LimitReader(file, maxSlipSize+1),
+	// 3. Validate image
+	content, extension, err := validateImage(
+		file,
+		req.Filename,
+		req.ContentType,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("read slip file: %w", err)
+		return nil, fmt.Errorf("validate slip image: %w", err)
 	}
 
-	if len(content) == 0 {
-		return nil, errors.New("file is empty")
-	}
-
-	if int64(len(content)) > maxSlipSize {
-		return nil, errors.New("file exceeds maximum size")
-	}
-
-	detectType := http.DetectContentType(content)
-
-	allowedType := map[string]bool{
-		"image/jpeg": true,
-		"image/png":  true,
-		"image/webp": true,
-	}
-
-	if !allowedType[detectType] {
-		return nil, errors.New("unsupported file type")
-	}
-
-	if detectType != req.ContentType {
-		return nil, errors.New("file content type does not match declared content type")
-	}
-
-	// Decode Image Validation
-	_, format, err := image.DecodeConfig(bytes.NewReader(content))
-	if err != nil {
-		return nil, fmt.Errorf("invalid image file: %w", err)
-	}
-
-	allowedFormats := map[string]bool{
-		"jpeg": true,
-		"png":  true,
-		"webp": true,
-	}
-
-	if !allowedFormats[format] {
-		return nil, errors.New("unsupported image format")
-	}
-
-	// Validate file extension
-	extension := strings.ToLower(filepath.Ext(req.Filename))
-
-	allowedExtension := map[string]string{
-		".jpg":  "image/jpeg",
-		".jpeg": "image/jpeg",
-		".png":  "image/png",
-		".webp": "image/webp",
-	}
-
-	if allowedExtension[extension] != detectType {
-		return nil, errors.New("file extension does not match content type")
-	}
-
-	// Generate unique object key
+	// 4. Generate unique object key
 	objectKey := path.Join(
 		"slips",
 		req.UserID.String(),
 		uuid.NewString()+extension,
 	)
 
-	// Upload file to MinIO
+	// 5. Upload image to MinIO
 	if err := s.storage.Upload(
 		ctx,
 		objectKey,
@@ -177,7 +121,7 @@ func (s *Service) ParseSlip(
 		return nil, fmt.Errorf("upload slip to storage: %w", err)
 	}
 
-	// Create Slip record
+	// 6. Create Slip record
 	slipRecord := models.Slip{
 		UserID:       req.UserID,
 		FileURL:      objectKey,
@@ -190,7 +134,7 @@ func (s *Service) ParseSlip(
 	if err := s.db.WithContext(ctx).Create(&slipRecord).Error; err != nil {
 		if deleteErr := s.storage.Delete(ctx, objectKey); deleteErr != nil {
 			return nil, fmt.Errorf(
-				"create slip: %v; upload file: %w",
+				"create slip: %v; delete uploaded file: %w",
 				err,
 				deleteErr,
 			)
@@ -199,7 +143,7 @@ func (s *Service) ParseSlip(
 		return nil, fmt.Errorf("create slip: %w", err)
 	}
 
-	// Update OCR status
+	// 7. Update OCR status to Processing
 	if err := s.db.WithContext(ctx).
 		Model(&slipRecord).
 		Update("ocr_status", models.OCRProcessing).Error; err != nil {
@@ -217,19 +161,18 @@ func (s *Service) ParseSlip(
 		return nil, fmt.Errorf("update OCR status: %w", err)
 	}
 
-	// Call AI Provider
-	result, err := s.provider.ParseSlip(
+	// 8. Call AI Provider
+	ocrResult, err := s.provider.ParseSlip(
 		ctx,
 		req.Filename,
 		req.ContentType,
 		bytes.NewReader(content),
 	)
-
 	if err != nil {
 		return s.handleOCRFailure(ctx, &slipRecord, err)
 	}
 
-	if result == nil {
+	if ocrResult == nil {
 		return s.handleOCRFailure(
 			ctx,
 			&slipRecord,
@@ -237,7 +180,7 @@ func (s *Service) ParseSlip(
 		)
 	}
 
-	// Mark OCR as compleeted
+	// 9. Update OCR status to Completed
 	processedAt := time.Now()
 
 	if err := s.db.WithContext(ctx).
@@ -250,16 +193,20 @@ func (s *Service) ParseSlip(
 		return nil, fmt.Errorf("update OCR result: %w", err)
 	}
 
-	// Validate extracted amount
-	amount, amountErr := parseAmount(result.Amount)
+	// 10. Validate extracted data
+	amount, amountErr := parseAmount(ocrResult.Amount)
 
-	amountValid := amountErr == nil && amount.GreaterThan(decimal.Zero)
+	amountValid := amountErr == nil &&
+		amount.GreaterThan(decimal.Zero)
 
-	dateValid := result.TransactionDatetime != nil && !result.TransactionDatetime.IsZero()
+	dateValid := ocrResult.TransactionDatetime != nil &&
+		!ocrResult.TransactionDatetime.IsZero()
 
 	transactionTypeValid := req.Type != nil &&
-		(*req.Type == string(models.Income) || *req.Type == string(models.Expense))
+		(*req.Type == string(models.Income) ||
+			*req.Type == string(models.Expense))
 
+	// 11. Validate category
 	categoryValid := false
 
 	if req.CategoryID != nil &&
@@ -289,7 +236,7 @@ func (s *Service) ParseSlip(
 		categoryValid = exists
 	}
 
-	// Require user review if validation fails
+	// 12. Require user review if validation fails
 	if !amountValid ||
 		!dateValid ||
 		!transactionTypeValid ||
@@ -302,22 +249,22 @@ func (s *Service) ParseSlip(
 			ReviewRequired:      true,
 			Message:             "Slip requires user review",
 			Amount:              amountPointer(amount, amountErr),
-			TransactionDatetime: result.TransactionDatetime,
-			Merchant:            result.Merchant,
+			TransactionDatetime: ocrResult.TransactionDatetime,
+			Merchant:            ocrResult.Merchant,
 		}, nil
 	}
 
-	// Prepare transaction
+	// 13. Prepare transaction
 	transaction := models.Transaction{
 		UserID:          req.UserID,
 		CategoryID:      *req.CategoryID,
 		Type:            models.TransactionType(*req.Type),
 		Amount:          amount,
-		Description:     result.Merchant,
-		TransactionDate: *result.TransactionDatetime,
+		Description:     ocrResult.Merchant,
+		TransactionDate: *ocrResult.TransactionDatetime,
 	}
 
-	// Save Transaction and update Slip atomically
+	// 14. Save transaction and update slip atomically
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 
 		if err := tx.Create(&transaction).Error; err != nil {
@@ -338,13 +285,13 @@ func (s *Service) ParseSlip(
 		}
 
 		return nil
-
 	})
 
 	if err != nil {
 		return nil, fmt.Errorf("auto save transaction: %w", err)
 	}
 
+	// 15. Return success response
 	return &HybridSlipResponse{
 		SlipID:              slipRecord.ID,
 		TransactionID:       &transaction.ID,
@@ -353,8 +300,8 @@ func (s *Service) ParseSlip(
 		ReviewRequired:      false,
 		Message:             "Slip parsed and transaction saved successfully",
 		Amount:              &amount,
-		TransactionDatetime: result.TransactionDatetime,
-		Merchant:            result.Merchant,
+		TransactionDatetime: ocrResult.TransactionDatetime,
+		Merchant:            ocrResult.Merchant,
 	}, nil
 }
 
@@ -392,6 +339,81 @@ func (s *Service) handleOCRFailure(
 		ReviewRequired: true,
 		Message:        "OCR failed. Please review or enter transaction detail manually.",
 	}, nil
+}
+
+func validateImage(
+	file io.Reader,
+	filename string,
+	contentType string,
+) ([]byte, string, error) {
+	if file == nil {
+		return nil, "", errors.New("file is required")
+	}
+
+	content, err := io.ReadAll(
+		io.LimitReader(file, maxSlipSize+1),
+	)
+	if err != nil {
+		return nil, "", fmt.Errorf("read slip file: %w", err)
+	}
+
+	if len(content) == 0 {
+		return nil, "", errors.New("file is empty")
+	}
+
+	if int64(len(content)) > maxSlipSize {
+		return nil, "", errors.New("file exceeds maximum size")
+	}
+
+	detectType := http.DetectContentType(content)
+
+	allowedTypes := map[string]bool{
+		contentTypeJPEG: true,
+		contentTypePNG:  true,
+		contentTypeWebP: true,
+	}
+
+	if !allowedTypes[detectType] {
+		return nil, "", errors.New("unsupported file type")
+	}
+
+	if detectType != contentType {
+		return nil, "", errors.New(
+			"file content type does not match declared content type",
+		)
+	}
+
+	_, format, err := image.DecodeConfig(bytes.NewReader(content))
+	if err != nil {
+		return nil, "", fmt.Errorf("invalid image file: %w", err)
+	}
+
+	allowedFormats := map[string]bool{
+		"jpeg": true,
+		"png":  true,
+		"webp": true,
+	}
+
+	if !allowedFormats[format] {
+		return nil, "", errors.New("unsupported image format")
+	}
+
+	extension := strings.ToLower(filepath.Ext(filename))
+
+	allowedExtensions := map[string]string{
+		".jpg":  contentTypeJPEG,
+		".jpeg": contentTypeJPEG,
+		".png":  contentTypePNG,
+		".webp": contentTypeWebP,
+	}
+
+	if allowedExtensions[extension] != detectType {
+		return nil, "", errors.New(
+			"file extension does not match content type",
+		)
+	}
+
+	return content, extension, nil
 }
 
 func parseAmount(value *json.Number) (decimal.Decimal, error) {
