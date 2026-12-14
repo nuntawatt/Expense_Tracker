@@ -5,6 +5,7 @@ import (
 	"expense-tracker/config"
 	"expense-tracker/database"
 	"expense-tracker/pkg/ai"
+	"expense-tracker/pkg/storage"
 	appvalidator "expense-tracker/pkg/validator"
 	"expense-tracker/routes"
 	"expense-tracker/services/auth"
@@ -13,6 +14,7 @@ import (
 	"expense-tracker/services/transaction"
 	"expense-tracker/services/user"
 	"fmt"
+	"log"
 	"log/slog"
 	"os"
 	"time"
@@ -76,7 +78,19 @@ func run() error {
 	transactionHandler := transaction.NewHandler(transactionService, validate)
 
 	slipProvider := slip.NewAIProvider(aiClient)
-	slipService := slip.NewService(db, slipProvider)
+
+	minioStorage, err := storage.NewMinIO(
+		ctx,
+		cfg.MinIOEndpoint,
+		cfg.MinIOAccessKey,
+		cfg.MinIOSecretKey,
+		cfg.MinIOBucket,
+		cfg.MinIOUseSSL,
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	slipService := slip.NewService(db, slipProvider, minioStorage)
 	slipHandler := slip.NewHandler(slipService)
 
 	// API routes

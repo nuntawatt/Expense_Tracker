@@ -16,9 +16,15 @@ type Config struct {
 	DBUser     string
 	DBPassword string
 	DBName     string
+	JWTSecret  string
 
-	JWTSecret    string
 	AIServiceURL string
+
+	MinIOEndpoint  string
+	MinIOAccessKey string
+	MinIOSecretKey string
+	MinIOBucket    string
+	MinIOUseSSL    bool
 }
 
 func Load() (*Config, error) {
@@ -27,14 +33,19 @@ func Load() (*Config, error) {
 	}
 
 	cfg := &Config{
-		AppPort:      os.Getenv("APP_PORT"),
-		DBHost:       os.Getenv("DB_HOST"),
-		DBPort:       os.Getenv("DB_PORT"),
-		DBUser:       os.Getenv("DB_USER"),
-		DBPassword:   os.Getenv("DB_PASSWORD"),
-		DBName:       os.Getenv("DB_NAME"),
-		JWTSecret:    os.Getenv("JWT_SECRET"),
-		AIServiceURL: os.Getenv("AI_SERVICE_URL"),
+		AppPort:        os.Getenv("APP_PORT"),
+		DBHost:         os.Getenv("DB_HOST"),
+		DBPort:         os.Getenv("DB_PORT"),
+		DBUser:         os.Getenv("DB_USER"),
+		DBPassword:     os.Getenv("DB_PASSWORD"),
+		DBName:         os.Getenv("DB_NAME"),
+		JWTSecret:      os.Getenv("JWT_SECRET"),
+		AIServiceURL:   os.Getenv("AI_SERVICE_URL"),
+		MinIOEndpoint:  os.Getenv("MINIO_ENDPOINT"),
+		MinIOAccessKey: os.Getenv("MINIO_ACCESS_KEY"),
+		MinIOSecretKey: os.Getenv("MINIO_SECRET_KEY"),
+		MinIOBucket:    os.Getenv("MINIO_BUCKET"),
+		MinIOUseSSL:    os.Getenv("MINIO_USE_SSL") == "true",
 	}
 	if err := cfg.Validate(); err != nil {
 		return nil, err
@@ -54,6 +65,10 @@ func (c *Config) Validate() error {
 		{"DB_NAME", c.DBName},
 		{"JWT_SECRET", c.JWTSecret},
 		{"AI_SERVICE_URL", c.AIServiceURL},
+		{"MINIO_ENDPOINT", c.MinIOEndpoint},
+		{"MINIO_ACCESS_KEY", c.MinIOAccessKey},
+		{"MINIO_SECRET_KEY", c.MinIOSecretKey},
+		{"MINIO_BUCKET", c.MinIOBucket},
 	}
 
 	for _, field := range required {

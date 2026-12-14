@@ -5,7 +5,6 @@ import (
 	"context"
 	"io"
 	"log/slog"
-	"mime"
 	"path/filepath"
 	"strings"
 	"time"
@@ -152,6 +151,6 @@ func (h *Handler) ParseSlip(c fiber.Ctx) error {
 	})
 }
 
-func mimeTypeFromExtension(filename string) string {
-	return mime.TypeByExtension(filepath.Ext(filename))
-}
+// func mimeTypeFromExtension(filename string) string {
+// 	return mime.TypeByExtension(filepath.Ext(filename))
+// }

@@ -1,0 +1,19 @@
+services:
+  ai-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: expense-tracker-ai-service
+
+    restart: unless-stopped
+
+    ports:
+      - "8000:8000"
+
+    networks:
+      - ai-network
+
+networks:
+  ai-network:
+    driver: bridge
