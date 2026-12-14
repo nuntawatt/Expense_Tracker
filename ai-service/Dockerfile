@@ -12,9 +12,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# Install dependencies first for better layer caching
-COPY requirements.txt .
-RUN pip install --no-cache-dir --only-binary :all: -r requirements.txt
+# Install locked dependencies
+COPY requirements.lock .
+
+RUN pip install --no-cache-dir --require-hashes -r requirements.lock
 
 # Run as a non-root user
 RUN useradd --create-home --uid 1000 appuser

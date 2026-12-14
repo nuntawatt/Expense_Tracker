@@ -70,30 +70,14 @@ func (s *Service) ParseSlip(
 	req ParseSlipRequest,
 	file io.Reader,
 ) (*HybridSlipResponse, error) {
-
-	// 1. Validate dependencies
 	if s.db == nil || s.provider == nil || s.storage == nil {
 		return nil, errors.New("service dependencies are not configured")
 	}
 
-	// 2. Validate request
-	if req.UserID == uuid.Nil {
-		return nil, errors.New("invalid user ID")
+	if err := validateRequest(&req); err != nil {
+		return nil, err
 	}
 
-	if strings.TrimSpace(req.Filename) == "" {
-		return nil, errors.New("filename is required")
-	}
-
-	req.ContentType = strings.ToLower(
-		strings.TrimSpace(req.ContentType),
-	)
-
-	if req.ContentType == "" {
-		return nil, errors.New("content type is required")
-	}
-
-	// 3. Validate image
 	content, extension, err := validateImage(
 		file,
 		req.Filename,
@@ -103,14 +87,124 @@ func (s *Service) ParseSlip(
 		return nil, fmt.Errorf("validate slip image: %w", err)
 	}
 
-	// 4. Generate unique object key
+	slipRecord, err := s.storeSlip(ctx, req, content, extension)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.markOCRProcessing(ctx, slipRecord); err != nil {
+		return nil, err
+	}
+
+	ocrResult, err := s.provider.ParseSlip(
+		ctx,
+		req.Filename,
+		req.ContentType,
+		bytes.NewReader(content),
+	)
+	if err != nil {
+		return s.handleOCRFailure(ctx, slipRecord, err)
+	}
+
+	if ocrResult == nil {
+		return s.handleOCRFailure(
+			ctx,
+			slipRecord,
+			errors.New("AI provider returned empty result"),
+		)
+	}
+
+	if err := s.markOCRCompleted(ctx, slipRecord); err != nil {
+		return nil, err
+	}
+
+	amount, amountErr := parseAmount(ocrResult.Amount)
+	amountValid := amountErr == nil && amount.GreaterThan(decimal.Zero)
+	dateValid := ocrResult.TransactionDatetime != nil &&
+		!ocrResult.TransactionDatetime.IsZero()
+	typeValid := isValidTransactionType(req.Type)
+
+	categoryValid := false
+	if typeValid {
+		categoryValid, err = s.categoryBelongsToUser(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if !amountValid || !dateValid || !typeValid || !categoryValid {
+		return &HybridSlipResponse{
+			SlipID:              slipRecord.ID,
+			Status:              string(models.Pending),
+			OCRStatus:           string(models.OCRCompleted),
+			ReviewRequired:      true,
+			Message:             "Slip requires user review",
+			Amount:              amountPointer(amount, amountErr),
+			TransactionDatetime: ocrResult.TransactionDatetime,
+			Merchant:            ocrResult.Merchant,
+		}, nil
+	}
+
+	transaction := models.Transaction{
+		UserID:          req.UserID,
+		CategoryID:      *req.CategoryID,
+		Type:            models.TransactionType(*req.Type),
+		Amount:          amount,
+		Description:     ocrResult.Merchant,
+		TransactionDate: *ocrResult.TransactionDatetime,
+	}
+
+	if err := s.saveTransactionAndVerifySlip(
+		ctx,
+		slipRecord,
+		&transaction,
+	); err != nil {
+		return nil, fmt.Errorf("auto save transaction: %w", err)
+	}
+
+	return &HybridSlipResponse{
+		SlipID:              slipRecord.ID,
+		TransactionID:       &transaction.ID,
+		Status:              string(models.Verified),
+		OCRStatus:           string(models.OCRCompleted),
+		ReviewRequired:      false,
+		Message:             "Slip parsed and transaction saved successfully",
+		Amount:              &amount,
+		TransactionDatetime: ocrResult.TransactionDatetime,
+		Merchant:            ocrResult.Merchant,
+	}, nil
+}
+
+func validateRequest(req *ParseSlipRequest) error {
+	if req.UserID == uuid.Nil {
+		return errors.New("invalid user ID")
+	}
+
+	if strings.TrimSpace(req.Filename) == "" {
+		return errors.New("filename is required")
+	}
+
+	req.ContentType = strings.ToLower(strings.TrimSpace(req.ContentType))
+	if req.ContentType == "" {
+		return errors.New("content type is required")
+	}
+
+	return nil
+}
+
+
+func (s *Service) storeSlip(
+	ctx context.Context,
+	req ParseSlipRequest,
+	content []byte,
+	extension string,
+) (*models.Slip, error) {
 	objectKey := path.Join(
 		"slips",
 		req.UserID.String(),
 		uuid.NewString()+extension,
 	)
 
-	// 5. Upload image to MinIO
 	if err := s.storage.Upload(
 		ctx,
 		objectKey,
@@ -121,7 +215,6 @@ func (s *Service) ParseSlip(
 		return nil, fmt.Errorf("upload slip to storage: %w", err)
 	}
 
-	// 6. Create Slip record
 	slipRecord := models.Slip{
 		UserID:       req.UserID,
 		FileURL:      objectKey,
@@ -143,139 +236,99 @@ func (s *Service) ParseSlip(
 		return nil, fmt.Errorf("create slip: %w", err)
 	}
 
-	// 7. Update OCR status to Processing
-	if err := s.db.WithContext(ctx).
-		Model(&slipRecord).
-		Update("ocr_status", models.OCRProcessing).Error; err != nil {
+	return &slipRecord, nil
+}
 
-		updateCtx, cancel := context.WithTimeout(
-			context.WithoutCancel(ctx),
-			5*time.Second,
-		)
-		defer cancel()
-
-		_ = s.db.WithContext(updateCtx).
-			Model(&slipRecord).
-			Update("ocr_error", err.Error()).Error
-
-		return nil, fmt.Errorf("update OCR status: %w", err)
+func (s *Service) markOCRProcessing(
+	ctx context.Context,
+	slipRecord *models.Slip,
+) error {
+	err := s.db.WithContext(ctx).
+		Model(slipRecord).
+		Update("ocr_status", models.OCRProcessing).Error
+	if err == nil {
+		return nil
 	}
 
-	// 8. Call AI Provider
-	ocrResult, err := s.provider.ParseSlip(
-		ctx,
-		req.Filename,
-		req.ContentType,
-		bytes.NewReader(content),
+	updateCtx, cancel := context.WithTimeout(
+		context.WithoutCancel(ctx),
+		5*time.Second,
 	)
-	if err != nil {
-		return s.handleOCRFailure(ctx, &slipRecord, err)
-	}
+	defer cancel()
 
-	if ocrResult == nil {
-		return s.handleOCRFailure(
-			ctx,
-			&slipRecord,
-			errors.New("AI provider returned empty result"),
-		)
-	}
+	_ = s.db.WithContext(updateCtx).
+		Model(slipRecord).
+		Update("ocr_error", err.Error()).Error
 
-	// 9. Update OCR status to Completed
-	processedAt := time.Now()
+	return fmt.Errorf("update OCR status: %w", err)
+}
 
+func (s *Service) markOCRCompleted(
+	ctx context.Context,
+	slipRecord *models.Slip,
+) error {
 	if err := s.db.WithContext(ctx).
-		Model(&slipRecord).
+		Model(slipRecord).
 		Updates(map[string]interface{}{
 			"ocr_status":       models.OCRCompleted,
-			"ocr_processed_at": processedAt,
+			"ocr_processed_at": time.Now(),
 			"ocr_error":        nil,
 		}).Error; err != nil {
-		return nil, fmt.Errorf("update OCR result: %w", err)
+		return fmt.Errorf("update OCR result: %w", err)
 	}
 
-	// 10. Validate extracted data
-	amount, amountErr := parseAmount(ocrResult.Amount)
+	return nil
+}
 
-	amountValid := amountErr == nil &&
-		amount.GreaterThan(decimal.Zero)
+func isValidTransactionType(t *string) bool {
+	return t != nil &&
+		(*t == string(models.Income) || *t == string(models.Expense))
+}
 
-	dateValid := ocrResult.TransactionDatetime != nil &&
-		!ocrResult.TransactionDatetime.IsZero()
-
-	transactionTypeValid := req.Type != nil &&
-		(*req.Type == string(models.Income) ||
-			*req.Type == string(models.Expense))
-
-	// 11. Validate category
-	categoryValid := false
-
-	if req.CategoryID != nil &&
-		*req.CategoryID != uuid.Nil &&
-		transactionTypeValid {
-
-		var exists bool
-
-		err := s.db.WithContext(ctx).Raw(`
-			SELECT EXISTS (
-				SELECT 1
-				FROM categories
-				WHERE id = ?
-				  AND user_id = ?
-				  AND type = ?
-			)
-		`,
-			*req.CategoryID,
-			req.UserID,
-			*req.Type,
-		).Scan(&exists).Error
-
-		if err != nil {
-			return nil, fmt.Errorf("validate category: %w", err)
-		}
-
-		categoryValid = exists
+func (s *Service) categoryBelongsToUser(
+	ctx context.Context,
+	req ParseSlipRequest,
+) (bool, error) {
+	if req.CategoryID == nil || *req.CategoryID == uuid.Nil {
+		return false, nil
 	}
 
-	// 12. Require user review if validation fails
-	if !amountValid ||
-		!dateValid ||
-		!transactionTypeValid ||
-		!categoryValid {
+	var exists bool
 
-		return &HybridSlipResponse{
-			SlipID:              slipRecord.ID,
-			Status:              string(models.Pending),
-			OCRStatus:           string(models.OCRCompleted),
-			ReviewRequired:      true,
-			Message:             "Slip requires user review",
-			Amount:              amountPointer(amount, amountErr),
-			TransactionDatetime: ocrResult.TransactionDatetime,
-			Merchant:            ocrResult.Merchant,
-		}, nil
+	err := s.db.WithContext(ctx).Raw(`
+		SELECT EXISTS (
+			SELECT 1
+			FROM categories
+			WHERE id = ?
+			  AND user_id = ?
+			  AND type = ?
+		)
+	`,
+		*req.CategoryID,
+		req.UserID,
+		*req.Type,
+	).Scan(&exists).Error
+	if err != nil {
+		return false, fmt.Errorf("validate category: %w", err)
 	}
 
-	// 13. Prepare transaction
-	transaction := models.Transaction{
-		UserID:          req.UserID,
-		CategoryID:      *req.CategoryID,
-		Type:            models.TransactionType(*req.Type),
-		Amount:          amount,
-		Description:     ocrResult.Merchant,
-		TransactionDate: *ocrResult.TransactionDatetime,
-	}
+	return exists, nil
+}
 
-	// 14. Save transaction and update slip atomically
-	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-
-		if err := tx.Create(&transaction).Error; err != nil {
+func (s *Service) saveTransactionAndVerifySlip(
+	ctx context.Context,
+	slipRecord *models.Slip,
+	transaction *models.Transaction,
+) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(transaction).Error; err != nil {
 			return fmt.Errorf("create transaction: %w", err)
 		}
 
-		result := tx.Model(&slipRecord).Updates(map[string]interface{}{
+		result := tx.Model(slipRecord).Updates(map[string]interface{}{
 			"transaction_id": transaction.ID,
 			"status":         models.Verified,
 		})
-
 		if result.Error != nil {
 			return fmt.Errorf("update slip: %w", result.Error)
 		}
@@ -286,23 +339,6 @@ func (s *Service) ParseSlip(
 
 		return nil
 	})
-
-	if err != nil {
-		return nil, fmt.Errorf("auto save transaction: %w", err)
-	}
-
-	// 15. Return success response
-	return &HybridSlipResponse{
-		SlipID:              slipRecord.ID,
-		TransactionID:       &transaction.ID,
-		Status:              string(models.Verified),
-		OCRStatus:           string(models.OCRCompleted),
-		ReviewRequired:      false,
-		Message:             "Slip parsed and transaction saved successfully",
-		Amount:              &amount,
-		TransactionDatetime: ocrResult.TransactionDatetime,
-		Merchant:            ocrResult.Merchant,
-	}, nil
 }
 
 func (s *Service) handleOCRFailure(
