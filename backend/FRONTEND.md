@@ -1,6 +1,6 @@
-# Frontend API Guide (`curl`)
+# How to Call API ? Frontend
 
-คู่มือเรียกใช้และทดสอบ API สำหรับทีม Frontend
+คู่มือเรียกใช้และทดสอบ API สำหรับให้ Frontend
 
 ## Quick Start
 
