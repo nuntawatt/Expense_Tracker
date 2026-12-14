@@ -2,22 +2,16 @@
 paddlepaddle==3.2.0
 
 # OCR
-paddleocr
-
-# Python build tools
-setuptools
-
-# Test
-pytest
+paddleocr==3.2.0
 
 # API
-fastapi
-uvicorn[standard]
-python-multipart
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+python-multipart==0.0.34
 
 # Speech-to-text
-faster-whisper>=1.1,<2
+faster-whisper==1.2.1
+av==16.1.0
 
 # Async file I/O
-anyio>=4.11
-av>=14,<17
+anyio==4.11.0

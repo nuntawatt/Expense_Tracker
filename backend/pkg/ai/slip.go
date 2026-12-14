@@ -53,7 +53,7 @@ func (c *Client) ParseSlip(
 	}
 
 	if _, err := io.Copy(part, file); err != nil {
-		return nil, fmt.Errorf("write multipart file: %w", &err)
+		return nil, fmt.Errorf("write multipart file: %w", err)
 	}
 
 	if err := writer.Close(); err != nil {

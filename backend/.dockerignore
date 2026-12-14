@@ -1,7 +1,10 @@
 .git/
 .env
 .env.*
-.venv/
-__pycache__/
 *.log
 .DS_Store
+
+# Not needed to build the Go binary
+README.md
+Dockerfile
+docker-compose.yml

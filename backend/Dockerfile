@@ -29,9 +29,7 @@ RUN apk add --no-cache ca-certificates tzdata \
     && adduser -S appuser -G appgroup
 
 # Copy binary from builder
-COPY --from=builder /app/server /app/server
-
-RUN chown appuser:appgroup /app/server
+COPY --from=builder --chown=appuser:appgroup /app/server /app/server
 
 USER appuser
 
