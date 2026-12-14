@@ -1,154 +1,114 @@
-# Frontend API Testing Guide (`curl`)
+# Frontend API Guide (`curl`)
 
-คู่มือสำหรับทดสอบ API ของ Expense Tracker Backend ด้วย `curl`
+คู่มือทดสอบและเชื่อมต่อ API สำหรับทีม Frontend
 
-## ตั้งค่าตัวแปรเริ่มต้น
+- **Base URL:** `http://localhost:8080/api/v1`
+- **Auth Header:** `Authorization: Bearer <token>` (ยกเว้น `/health`, `/signup`, `/signin`)
+- **Format:** `application/json` (ยกเว้นอัปโหลดไฟล์ใช้ `multipart/form-data` field ชื่อ `file`)
+
+## Quick Start
 
 ```bash
 export BASE_URL="http://localhost:8080"
-```
 
----
-
-## 1. Health Check
-
-```bash
+# 1. เช็คเซิร์ฟเวอร์
 curl -s "$BASE_URL/health"
-```
+# -> {"status":"ok"}
 
-```json
-{"status":"ok"}
-```
-
----
-
-## 2. Auth
-
-### สมัครสมาชิก (`POST /api/v1/signup`)
-
-- `username`: ตัวอักษรภาษาอังกฤษหรือตัวเลข 3–20 ตัว (`alphanum`)
-- `password`: อย่างน้อย 8 ตัว ต้องมีทั้งตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก และตัวเลข
-
-```bash
-curl -s -X POST "$BASE_URL/api/v1/signup" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "testuser01",
-    "email": "test@example.com",
-    "password": "Password123",
-    "confirm_password": "Password123"
-  }'
-```
-
-### เข้าสู่ระบบ (`POST /api/v1/signin`)
-
-```bash
-curl -s -X POST "$BASE_URL/api/v1/signin" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "test@example.com",
-    "password": "Password123"
-  }'
-```
-
-นำ `data.token` มาเก็บในตัวแปรสำหรับเรียก endpoint ที่ต้องใช้ JWT:
-
-```bash
+# 2. เข้าสู่ระบบแล้วนำ data.token มาตั้งค่า
 export TOKEN="<paste_token_here>"
 ```
 
----
+## 1. Auth
 
-## 3. User
-
-### ดูโปรไฟล์ (`GET /api/v1/profile`)
+> เงื่อนไข `signup`: `username` เป็นอังกฤษ/ตัวเลข 3–20 ตัว, `password` ≥ 8 ตัว มีตัวพิมพ์ใหญ่ + ตัวพิมพ์เล็ก + ตัวเลข (`signup` คืน `token` ให้ใช้ได้ทันทีเหมือน `signin`)
 
 ```bash
-curl -s "$BASE_URL/api/v1/profile" \
-  -H "Authorization: Bearer $TOKEN"
+# สมัครสมาชิก
+curl -s -X POST "$BASE_URL/api/v1/signup" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"testuser01","email":"test@example.com","password":"Password123","confirm_password":"Password123"}'
+
+# เข้าสู่ระบบ
+curl -s -X POST "$BASE_URL/api/v1/signin" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"Password123"}'
 ```
 
-### แก้ไขโปรไฟล์ (`PUT /api/v1/profile`)
+<details>
+<summary>ตัวอย่าง Response (<code>signup</code> / <code>signin</code>)</summary>
 
-- `name`: 3–100 ตัวอักษร
+```json
+{
+  "message": "signin success",
+  "data": {
+    "user": {
+      "id": "...",
+      "name": "testuser01",
+      "email": "test@example.com",
+      "profile_url": "https://...",
+      "role": "user"
+    },
+    "token": "eyJhbGciOi..."
+  }
+}
+```
+
+</details>
+
+## 2. User
 
 ```bash
+# ดูโปรไฟล์
+curl -s "$BASE_URL/api/v1/profile" \
+  -H "Authorization: Bearer $TOKEN"
+
+# แก้ไขโปรไฟล์ (name: 3–100 ตัว)
 curl -s -X PUT "$BASE_URL/api/v1/profile" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "New Name",
-    "profile_url": "https://example.com/avatar.png"
-  }'
-```
+  -d '{"name":"New Name","profile_url":"https://example.com/avatar.png"}'
 
-### ลบผู้ใช้ (`DELETE /api/v1/users/:id`)
-
-> เฉพาะผู้ใช้ที่มี role `admin` (ผู้ใช้ทั่วไปจะได้ `403 forbidden`)
-
-```bash
+# ลบผู้ใช้ (เฉพาะ admin, user ทั่วไปได้ 403)
 curl -s -X DELETE "$BASE_URL/api/v1/users/<user_id>" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
----
+## 3. Categories
 
-## 4. Categories
-
-- `name`: 2–100 ตัวอักษร
-- `type`: `income` หรือ `expense`
-
-### ดูหมวดหมู่ทั้งหมด (`GET /api/v1/categories`)
+> `name`: 2–100 ตัว, `type`: `"income"` หรือ `"expense"` (ลบไม่ได้ถ้ามีธุรกรรมใช้งานอยู่ จะได้ `409`)
 
 ```bash
+# ดูทั้งหมด
 curl -s "$BASE_URL/api/v1/categories" \
   -H "Authorization: Bearer $TOKEN"
-```
 
-### สร้างหมวดหมู่ (`POST /api/v1/categories`)
-
-```bash
+# สร้างหมวดหมู่
 curl -s -X POST "$BASE_URL/api/v1/categories" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "อาหาร",
-    "type": "expense"
-  }'
-```
+  -d '{"name":"อาหาร","type":"expense"}'
 
-### แก้ไขหมวดหมู่ (`PUT /api/v1/categories/:id`)
-
-```bash
+# แก้ไขชื่อหมวดหมู่
 curl -s -X PUT "$BASE_URL/api/v1/categories/<category_id>" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "อาหารและเครื่องดื่ม"
-  }'
-```
+  -d '{"name":"อาหารและเครื่องดื่ม"}'
 
-### ลบหมวดหมู่ (`DELETE /api/v1/categories/:id`)
-
-```bash
+# ลบหมวดหมู่
 curl -s -X DELETE "$BASE_URL/api/v1/categories/<category_id>" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
----
+## 4. Speech-to-Text (`POST /api/v1/speech-to-text`)
 
-## 5. Speech-to-Text (`POST /api/v1/speech-to-text`)
-
-- Content-Type: `multipart/form-data`, field: `file`
-- นามสกุลที่รองรับ: `.mp3`, `.wav`, `.m4a`, `.mp4`, `.mpeg`, `.mpga`, `.webm`, `.ogg`, `.flac` (ไม่เกิน 25 MB)
+ถอดเสียงเป็นข้อความ (รองรับ `.mp3 .wav .m4a .mp4 .mpeg .mpga .webm .ogg .flac`, ไม่เกิน **25 MB**)
 
 ```bash
 curl -s -X POST "$BASE_URL/api/v1/speech-to-text" \
   -H "Authorization: Bearer $TOKEN" \
   -F "file=@/path/to/voice.m4a"
 ```
-
-ตัวอย่าง response:
 
 ```json
 {
@@ -161,22 +121,16 @@ curl -s -X POST "$BASE_URL/api/v1/speech-to-text" \
 }
 ```
 
----
+## 5. Extract Transaction (`POST /api/v1/transaction`)
 
-## 6. Transaction Extraction (`POST /api/v1/transaction`)
-
-- `text`: 1–10,000 ตัวอักษร (นำ `data.text` จาก `/speech-to-text` มาส่งต่อได้)
+สกัดยอดเงิน ประเภท และวันเวลาจากข้อความ (`text`: 1–10,000 ตัว — นำ `data.text` จากข้อ 4 มาใช้ต่อได้)
 
 ```bash
 curl -s -X POST "$BASE_URL/api/v1/transaction" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{
-    "text": "จ่ายค่ากาแฟ 60 บาท"
-  }'
+  -d '{"text":"จ่ายค่ากาแฟ 60 บาท"}'
 ```
-
-ตัวอย่าง response:
 
 ```json
 {
@@ -190,24 +144,25 @@ curl -s -X POST "$BASE_URL/api/v1/transaction" \
 }
 ```
 
----
+## 6. Slip OCR (`POST /api/v1/slip`, `GET /api/v1/slip/:id`)
 
-## 7. Slip
-
-### อัปโหลดและอ่านสลิป (`POST /api/v1/slip`)
-
-- Content-Type: `multipart/form-data`, field: `file`
-- นามสกุลที่รองรับ: `.jpg`, `.jpeg`, `.png`, `.webp` (ไม่เกิน 10 MB)
+อัปโหลดสลิปเพื่ออ่านข้อมูลด้วย OCR (รองรับ `.jpg .jpeg .png .webp`, ไม่เกิน **10 MB**)
 
 ```bash
+# อัปโหลดและอ่านสลิป (ถ้าส่ง .webp แล้วเจอ 415 ให้ต่อท้าย ;type=image/webp)
 curl -s -X POST "$BASE_URL/api/v1/slip" \
   -H "Authorization: Bearer $TOKEN" \
   -F "file=@/path/to/slip.jpg"
+
+# ดึงข้อมูลสลิปพร้อม image_url (presigned URL อายุ 1 ชั่วโมง)
+curl -s "$BASE_URL/api/v1/slip/<slip_id>" \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
-> หากส่งไฟล์ `.webp` แล้วเจอ `415` ให้ระบุ MIME type เพิ่มด้วย `-F "file=@/path/to/slip.webp;type=image/webp"`
+<details>
+<summary>ตัวอย่าง Response ของ Slip</summary>
 
-ตัวอย่าง response:
+`POST /slip` (หาก OCR ล้มเหลว จะยังได้ HTTP `200` โดยมี `"ocr_status": "failed"` และ `"review_required": true`):
 
 ```json
 {
@@ -224,16 +179,7 @@ curl -s -X POST "$BASE_URL/api/v1/slip" \
 }
 ```
 
-> หาก OCR ล้มเหลว จะยังได้ HTTP `200` โดยมี `"ocr_status": "failed"` และ `"review_required": true`
-
-### ดึงข้อมูลสลิปและลิงก์รูปภาพ (`GET /api/v1/slip/:id`)
-
-```bash
-curl -s "$BASE_URL/api/v1/slip/<slip_id>" \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-ตัวอย่าง response (`image_url` เป็น presigned URL มีอายุ 1 ชั่วโมง):
+`GET /slip/:id`:
 
 ```json
 {
@@ -247,18 +193,18 @@ curl -s "$BASE_URL/api/v1/slip/<slip_id>" \
 }
 ```
 
----
+</details>
 
-## Error Responses
+## Error Codes
 
-| Status | รูปแบบตัวอย่าง | ความหมาย |
+| Status | ตัวอย่าง | สาเหตุ |
 |---|---|---|
-| `400` | `{"error": "invalid request body"}` | ข้อมูล/ไฟล์ไม่ถูกต้อง |
-| `401` | `{"message": "unauthorized"}` / `{"error": "..."}` | ไม่มี token หรือ token ไม่ถูกต้อง |
-| `403` | `{"error": "forbidden"}` | ไม่มีสิทธิ์ใช้งาน |
+| `400` | `{"error": "..."}` | request หรือไฟล์ไม่ถูกต้อง |
+| `401` | `{"message": "unauthorized"}` | ไม่มี token หรือ token หมดอายุ/ไม่ถูกต้อง |
+| `403` | `{"error": "forbidden"}` | ไม่มีสิทธิ์เข้าถึง |
 | `404` | `{"error": "... not found"}` | ไม่พบข้อมูล |
-| `409` | `{"error": "email already exists"}` | ข้อมูลซ้ำหรือถูกใช้งานอยู่ |
+| `409` | `{"error": "email already exists"}` | ข้อมูลซ้ำหรือหมวดหมู่ถูกใช้งานอยู่ |
 | `413` | `{"error": "... exceeds ..."}` | ไฟล์ใหญ่เกินกำหนด |
 | `415` | `{"error": "unsupported ... format"}` | ประเภทไฟล์ไม่รองรับ |
-| `422` | `{"error": "validation failed", "details": [...]}` | field ไม่ผ่าน validation |
-| `502` | `{"error": "AI service unavailable"}` | ติดต่อ `ai-service` ไม่ได้ |
+| `422` | `{"error": "validation failed", "details": [...]}` | field ไม่ผ่านเงื่อนไข |
+| `502` | `{"error": "AI service unavailable"}` | `ai-service` ไม่พร้อมใช้งาน |
