@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"expense-tracker/models"
+	models "expense-tracker/models/entities"
+	"expense-tracker/models/enum"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -84,7 +85,7 @@ func (s *Service) CreateCategory(
 	category := models.Category{
 		UserID: ownerID,
 		Name:   name,
-		Type:   models.TransactionType(categoryType),
+		Type:   enum.TransactionType(categoryType),
 	}
 
 	if err := s.db.WithContext(ctx).Create(&category).Error; err != nil {

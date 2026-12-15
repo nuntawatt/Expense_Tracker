@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	models "expense-tracker/models/entities"
+	"expense-tracker/models/enum"
 	"fmt"
 	"image"
 	"path"
@@ -20,8 +22,6 @@ import (
 
 	// Register WebP decoder for image.DecodeConfig
 	_ "golang.org/x/image/webp"
-
-	"expense-tracker/models"
 
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
@@ -146,8 +146,8 @@ func (s *Service) ParseSlip(
 	if !amountValid || !dateValid || !typeValid || !categoryValid {
 		return &HybridSlipResponse{
 			SlipID:              slipRecord.ID,
-			Status:              string(models.Pending),
-			OCRStatus:           string(models.OCRCompleted),
+			Status:              string(enum.Pending),
+			OCRStatus:           string(enum.OCRCompleted),
 			ReviewRequired:      true,
 			Message:             "Slip requires user review",
 			Amount:              amountPointer(amount, amountErr),
@@ -159,7 +159,7 @@ func (s *Service) ParseSlip(
 	transaction := models.Transaction{
 		UserID:          req.UserID,
 		CategoryID:      *req.CategoryID,
-		Type:            models.TransactionType(*req.Type),
+		Type:            enum.TransactionType(*req.Type),
 		Amount:          amount,
 		Description:     ocrResult.Merchant,
 		TransactionDate: *ocrResult.TransactionDatetime,
@@ -176,8 +176,8 @@ func (s *Service) ParseSlip(
 	return &HybridSlipResponse{
 		SlipID:              slipRecord.ID,
 		TransactionID:       &transaction.ID,
-		Status:              string(models.Verified),
-		OCRStatus:           string(models.OCRCompleted),
+		Status:              string(enum.Verified),
+		OCRStatus:           string(enum.OCRCompleted),
 		ReviewRequired:      false,
 		Message:             "Slip parsed and transaction saved successfully",
 		Amount:              &amount,
@@ -232,8 +232,8 @@ func (s *Service) saveSlip(
 		FileURL:      objectKey,
 		DocumentType: "bank_slip",
 		MimeType:     req.ContentType,
-		Status:       models.Pending,
-		OCRStatus:    models.OCRPending,
+		Status:       enum.Pending,
+		OCRStatus:    enum.OCRPending,
 	}
 
 	if err := s.db.WithContext(ctx).Create(&slipRecord).Error; err != nil {
@@ -258,7 +258,7 @@ func (s *Service) setProcessing(
 ) error {
 	err := s.db.WithContext(ctx).
 		Model(slipRecord).
-		Update("ocr_status", models.OCRProcessing).Error
+		Update("ocr_status", enum.OCRProcessing).Error
 	if err == nil {
 		return nil
 	}
@@ -284,7 +284,7 @@ func (s *Service) setCompleted(
 	if err := s.db.WithContext(ctx).
 		Model(slipRecord).
 		Updates(map[string]interface{}{
-			"ocr_status":       models.OCRCompleted,
+			"ocr_status":       enum.OCRCompleted,
 			"ocr_processed_at": time.Now(),
 			"ocr_error":        nil,
 		}).Error; err != nil {
@@ -297,7 +297,7 @@ func (s *Service) setCompleted(
 // reports whether the type is income or expense
 func validType(t *string) bool {
 	return t != nil &&
-		(*t == string(models.Income) || *t == string(models.Expense))
+		(*t == string(enum.Income) || *t == string(enum.Expense))
 }
 
 // reports whether the category belongs to the user and matches the type
@@ -344,7 +344,7 @@ func (s *Service) saveTx(
 
 		result := tx.Model(slipRecord).Updates(map[string]interface{}{
 			"transaction_id": transaction.ID,
-			"status":         models.Verified,
+			"status":         enum.Verified,
 		})
 		if result.Error != nil {
 			return fmt.Errorf("update slip: %w", result.Error)
@@ -373,8 +373,8 @@ func (s *Service) handleOCRFailure(
 	updateErr := s.db.WithContext(updateCtx).
 		Model(slipRecord).
 		Updates(map[string]interface{}{
-			"ocr_status": models.OCRFailed,
-			"status":     models.Pending,
+			"ocr_status": enum.OCRFailed,
+			"status":     enum.Pending,
 			"ocr_error":  parseErr.Error(),
 		}).Error
 
@@ -388,8 +388,8 @@ func (s *Service) handleOCRFailure(
 
 	return &HybridSlipResponse{
 		SlipID:         slipRecord.ID,
-		Status:         string(models.Pending),
-		OCRStatus:      string(models.OCRFailed),
+		Status:         string(enum.Pending),
+		OCRStatus:      string(enum.OCRFailed),
 		ReviewRequired: true,
 		Message:        "OCR failed. Please review or enter transaction detail manually.",
 	}, nil

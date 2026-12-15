@@ -6,7 +6,7 @@ import (
 	"os"
 
 	"ariga.io/atlas-provider-gorm/gormschema"
-	"expense-tracker/models"
+	"expense-tracker/models/entities"
 )
 
 func main() {

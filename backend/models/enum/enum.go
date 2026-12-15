@@ -1,24 +1,28 @@
-package models
+package enum
 
 type TransactionType string
-type SlipStatus string
-type Role string
-type OCRStatus string
 
 const (
 	Income  TransactionType = "income"
 	Expense TransactionType = "expense"
 )
+
+type SlipStatus string
+
 const (
 	Pending  SlipStatus = "pending"
 	Verified SlipStatus = "verified"
 	Failed   SlipStatus = "failed"
 )
 
+type Role string
+
 const (
 	RoleUser  Role = "user"
 	RoleAdmin Role = "admin"
 )
+
+type OCRStatus string
 
 const (
 	OCRPending    OCRStatus = "pending"

@@ -1,6 +1,6 @@
 package auth
 
-import "expense-tracker/models"
+import "expense-tracker/models/enum"
 
 type SignupRequest struct {
 	Username        string `json:"username" validate:"required,min=3,max=20,alphanum"`
@@ -10,11 +10,11 @@ type SignupRequest struct {
 }
 
 type SignupUserResponse struct {
-	ID         string      `json:"id"`
-	Name       string      `json:"name"`
-	Email      string      `json:"email"`
-	ProfileURL *string     `json:"profile_url"`
-	Role       models.Role `json:"role"`
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	Email      string    `json:"email"`
+	ProfileURL *string   `json:"profile_url"`
+	Role       enum.Role `json:"role"`
 }
 
 type SignupResponse struct {

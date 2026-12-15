@@ -1,4 +1,3 @@
-
 package user
 
 import (
@@ -6,7 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"expense-tracker/models"
+	models "expense-tracker/models/entities"
+	"expense-tracker/models/enum"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -116,7 +116,7 @@ func (s *Service) DeleteUser(
 		return fmt.Errorf("check admin: %w", err)
 	}
 
-	if admin.Role != models.RoleAdmin {
+	if admin.Role != enum.RoleAdmin {
 		return ErrForbidden
 	}
 
