@@ -10,6 +10,7 @@ import (
 	"expense-tracker/routes"
 	"expense-tracker/service/auth"
 	"expense-tracker/service/category"
+	"expense-tracker/service/dashboard"
 	"expense-tracker/service/slip"
 	"expense-tracker/service/speech"
 	"expense-tracker/service/transaction"
@@ -84,6 +85,9 @@ func run() error {
 
 	slipProvider := slip.NewAIProvider(aiClient)
 
+	dashboardService := dashboard.NewService(db)
+	dashboardHandler := dashboard.NewHandler(dashboardService)
+
 	minioStorage, err := storage.NewMinIO(
 		ctx,
 		cfg.MinIOEndpoint,
@@ -105,6 +109,7 @@ func run() error {
 	routes.Transaction(app, transactionHandler, cfg.JWTSecret)
 	routes.Speech(app, speechHandler, cfg.JWTSecret)
 	routes.Slip(app, slipHandler, cfg.JWTSecret)
+	routes.Dashboard(app, dashboardHandler, cfg.JWTSecret)
 
 	addr := ":" + cfg.AppPort
 

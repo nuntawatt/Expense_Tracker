@@ -251,7 +251,7 @@ func (s *Service) saveSlip(
 	return &slipRecord, nil
 }
 
-// marks OCR as processing
+// Mark OCR as processing
 func (s *Service) setProcessing(
 	ctx context.Context,
 	slipRecord *models.Slip,
@@ -276,7 +276,7 @@ func (s *Service) setProcessing(
 	return fmt.Errorf("update OCR status: %w", err)
 }
 
-// marks OCR as completed
+// Mark OCR as completed
 func (s *Service) setCompleted(
 	ctx context.Context,
 	slipRecord *models.Slip,
@@ -358,7 +358,7 @@ func (s *Service) saveTx(
 	})
 }
 
-// marks OCR as failed and returns a review response
+// Mark OCR as failed and returns a review response
 func (s *Service) handleOCRFailure(
 	ctx context.Context,
 	slipRecord *models.Slip,
