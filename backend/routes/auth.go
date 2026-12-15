@@ -1,7 +1,7 @@
 package routes
 
 import (
-	"expense-tracker/services/auth"
+	"expense-tracker/service/auth"
 
 	"github.com/gofiber/fiber/v3"
 )
