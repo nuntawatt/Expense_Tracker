@@ -23,12 +23,12 @@ export TOKEN="<paste_token_here>"
 # POST /api/v1/signup
 curl -s -X POST "$BASE_URL/api/v1/signup" \
   -H "Content-Type: application/json" \
-  -d '{"username":"testuser01","email":"test@example.com","password":"Password123","confirm_password":"Password123"}'
+  -d '{"username":"moragon","email":"moragon@gmail.com","password":"Nn12345678","confirm_password":"Nn12345678"}'
 
 # POST /api/v1/signin
 curl -s -X POST "$BASE_URL/api/v1/signin" \
   -H "Content-Type: application/json" \
-  -d '{"email":"test@example.com","password":"Password123"}'
+  -d '{"email":"moragon@gmail.com","password":"Nn12345678"}'
 ```
 
 <details>
@@ -124,26 +124,60 @@ curl -s -X POST "$BASE_URL/api/v1/speech-to-text" \
 > formData.append("file", blob, `voice.${ext}`);
 > ```
 
-## 5. Extract Transaction (`POST /api/v1/transaction`)
+## 5. Extract Transaction (`POST /api/v1/transaction/extract`)
 
 สกัดยอดเงิน ประเภท และวันเวลาจากข้อความ (`text`: 1–10,000 ตัว — นำ `data.text` จากข้อ 4 มาส่งต่อได้)
 
 ```bash
-curl -s -X POST "$BASE_URL/api/v1/transaction" \
+curl -s -X POST "$BASE_URL/api/v1/transaction/extract" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"text":"จ่ายค่ากาแฟ 60 บาท"}'
+  -d '{"text":"จ่ายค่าข้าว 120 บาท"}'
 ```
 
 ```json
 {
   "message": "transaction extraction success",
   "data": {
-    "amount": "60.00",
+    "amount": "120.00",
     "transaction_type": "EXPENSE",
     "transaction_datetime": "2026-12-14T14:00:00",
-    "description": "จ่ายค่ากาแฟ 60 บาท"
+    "description": "จ่ายค่าข้าว 120 บาท"
   }
+}
+```
+
+## 6. Create Transaction (`POST /api/v1/transaction`)
+
+นำ ID ของ Categories_id มาใส่เพื่อสร้าง transaction โดยต้องยิง transaction extract ก่อน
+
+```bash
+curl -s -X POST "$BASE_URL/api/v1/transaction" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+  "category_id": "48bf4346-560e-4e92-87e0-dd9cf1bd2c4e",
+  "type": "expense",
+  "amount": "120.00",
+  "description": "ค่าข้าว",
+  "transaction_date": "2026-12-16T00:00:00+07:00"
+}'
+```
+
+```json
+{
+    "message": "transaction created successfully",
+    "data": {
+        "id": "13fc2ffe-1e12-4616-a603-fde1037aa922",
+        "created_at": "2026-12-17T09:06:56.720855+07:00",
+        "updated_at": "2026-12-17T09:06:56.720855+07:00",
+        "user_id": "468b59dc-f74a-46e7-8bb6-89680b395962",
+        "category_id": "48bf4346-560e-4e92-87e0-dd9cf1bd2c4e",
+        "type": "expense",
+        "amount": "120",
+        "description": "ค่าข้าว",
+        "transaction_date": "2026-12-16T00:00:00+07:00"
+    }
 }
 ```
 

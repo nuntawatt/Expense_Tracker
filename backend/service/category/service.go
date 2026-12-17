@@ -65,7 +65,7 @@ func (s *Service) GetCategories(
 }
 
 // Create a new category
-func (s *Service) CreateCategory(
+func (s *Service) CreateCategories(
 	ctx context.Context,
 	userID string,
 	req CreateCategoryRequest,
@@ -100,7 +100,7 @@ func (s *Service) CreateCategory(
 }
 
 // Update category name
-func (s *Service) UpdateCategory(
+func (s *Service) UpdateCategories(
 	ctx context.Context,
 	userID, categoryID string,
 	req UpdateCategoryRequest,
@@ -146,7 +146,7 @@ func (s *Service) UpdateCategory(
 }
 
 // Delete category
-func (s *Service) DeleteCategory(
+func (s *Service) DeleteCategories(
 	ctx context.Context,
 	userID, categoryID string,
 ) error {

@@ -59,7 +59,7 @@ func (h *Handler) GetCategories(c fiber.Ctx) error {
 }
 
 // Create category
-func (h *Handler) CreateCategory(c fiber.Ctx) error {
+func (h *Handler) CreateCategories(c fiber.Ctx) error {
 	userID, ok := getUserID(c)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -76,7 +76,7 @@ func (h *Handler) CreateCategory(c fiber.Ctx) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	result, err := h.service.CreateCategory(ctx, userID, req)
+	result, err := h.service.CreateCategories(ctx, userID, req)
 	if err != nil {
 		if errors.Is(err, ErrInvalidType) {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -96,7 +96,7 @@ func (h *Handler) CreateCategory(c fiber.Ctx) error {
 }
 
 // Update category
-func (h *Handler) UpdateCategory(c fiber.Ctx) error {
+func (h *Handler) UpdateCategories(c fiber.Ctx) error {
 	userID, ok := getUserID(c)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -113,7 +113,7 @@ func (h *Handler) UpdateCategory(c fiber.Ctx) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	result, err := h.service.UpdateCategory(
+	result, err := h.service.UpdateCategories(
 		ctx,
 		userID,
 		c.Params("id"),
@@ -139,7 +139,7 @@ func (h *Handler) UpdateCategory(c fiber.Ctx) error {
 }
 
 // Delete category
-func (h *Handler) DeleteCategory(c fiber.Ctx) error {
+func (h *Handler) DeleteCategories(c fiber.Ctx) error {
 	userID, ok := getUserID(c)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -150,7 +150,7 @@ func (h *Handler) DeleteCategory(c fiber.Ctx) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	err := h.service.DeleteCategory(
+	err := h.service.DeleteCategories(
 		ctx,
 		userID,
 		c.Params("id"),

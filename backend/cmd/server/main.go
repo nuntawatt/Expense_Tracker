@@ -77,7 +77,7 @@ func run() error {
 	// use ai service
 	aiClient := ai.NewClient(cfg.AIServiceURL)
 
-	transactionService := transaction.NewService(aiClient)
+	transactionService := transaction.NewService(aiClient, db)
 	transactionHandler := transaction.NewHandler(transactionService, validate)
 
 	speechService := speech.NewService(aiClient)

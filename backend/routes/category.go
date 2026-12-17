@@ -17,7 +17,7 @@ func Category(
 	protected := api.Group("", middleware.Auth(jwtSecret))
 
 	protected.Get("/categories", categoryHandler.GetCategories)
-	protected.Post("/categories", categoryHandler.CreateCategory)
-	protected.Put("/categories/:id", categoryHandler.UpdateCategory)
-	protected.Delete("/categories/:id", categoryHandler.DeleteCategory)
+	protected.Post("/categories", categoryHandler.CreateCategories)
+	protected.Put("/categories/:id", categoryHandler.UpdateCategories)
+	protected.Delete("/categories/:id", categoryHandler.DeleteCategories)
 }

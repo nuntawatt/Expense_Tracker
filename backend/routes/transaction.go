@@ -16,8 +16,7 @@ func Transaction(
 
 	protected := api.Group("", middleware.Auth(jwtSecret))
 
-	protected.Post(
-		"/transaction",
-		transactionHandler.ExtractTransaction,
-	)
+	protected.Post("/transaction/extract", transactionHandler.ExtractTransaction)
+
+	protected.Post("/transaction", transactionHandler.CreateTransaction)
 }

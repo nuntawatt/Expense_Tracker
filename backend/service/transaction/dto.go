@@ -10,3 +10,11 @@ type ExtractTransactionResponse struct {
 	TransactionDatetime *string `json:"transaction_datetime"`
 	Description         *string `json:"description"`
 }
+
+type CreateTransactionRequest struct {
+	CategoryID      string  `json:"category_id" validate:"required,uuid"`
+	Type            string  `json:"type" validate:"required"`
+	Amount          string  `json:"amount" validate:"required"`
+	Description     *string `json:"description"`
+	TransactionDate string  `json:"transaction_date" validate:"required"`
+}
